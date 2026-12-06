@@ -9,7 +9,7 @@ sources: [disclosure2]
 columns:
   - name: doc_id
     title: 書類管理番号
-    description: EDINET が書類ごとに採番する一意の番号
+    description: EDINET が書類ごとに採番する番号。同じ書類の操作ごとに行が複数ある。mart_documents と結合できる
   - name: seq_number
     title: 連番
   - name: edinet_code
