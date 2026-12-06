@@ -33,6 +33,8 @@ seeds:
     # 同じ列に複数の要素があるときは priority の小さい要素を使う。accounting_standard が書類の会計基準と
     # 違う要素は使わない（空ならどの基準の書類でも使う）。basis が company の行は提出会社（個別）のコンテキストの値だけを取り、
     # 連結の書類では連結の値が無いときだけ使う。
+    # element_id が *:Name の行は、会社独自の要素（jpcrp030000-asr_E02144-000:Name など、提出者ごとに名前空間が違う）を
+    # 名前だけで引く。「主要な経営指標等の推移」の要素（*SummaryOfBusinessResults・*KeyFinancialData）に限って足す。
 
 models:
   edinet:

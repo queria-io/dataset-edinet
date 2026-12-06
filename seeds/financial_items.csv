@@ -11,6 +11,26 @@ revenue,9,jpcrp_cor:OrdinaryIncomeSummaryOfBusinessResults,JPY,doc,Japan GAAP
 revenue,10,jppfs_cor:OperatingRevenue1,JPY,doc,Japan GAAP
 revenue,11,jppfs_cor:NetSales,JPY,doc,Japan GAAP
 revenue,12,jppfs_cor:OperatingRevenue2,JPY,doc,Japan GAAP
+revenue,13,*:OperatingRevenuesIFRSKeyFinancialData,JPY,doc,IFRS
+revenue,14,*:OperatingRevenuesIFRSSummaryOfBusinessResults,JPY,doc,IFRS
+revenue,15,*:OperatingRevenueIFRSSummaryOfBusinessResults,JPY,doc,IFRS
+revenue,16,*:NetSalesIFRSSummaryOfBusinessResults,JPY,doc,IFRS
+revenue,17,*:Revenue2IFRSSummaryOfBusinessResults,JPY,doc,IFRS
+revenue,18,jpigp_cor:Revenue2IFRS,JPY,doc,IFRS
+revenue,19,*:InsuranceRevenueIFRSKeyFinancialData,JPY,doc,IFRS
+revenue,20,jpcrp_cor:RevenueKeyFinancialData,JPY,doc,
+revenue,21,*:RevenueSummaryOfBusinessResults,JPY,doc,Japan GAAP
+revenue,22,*:Revenue2KeyFinancialData,JPY,doc,Japan GAAP
+revenue,23,*:ProceedsKeyFinancialData,JPY,doc,Japan GAAP
+revenue,24,*:OperatingRevenuesSummaryOfBusinessResults,JPY,doc,Japan GAAP
+revenue,25,*:OperatingRevenuesKeyFinancialData,JPY,doc,Japan GAAP
+revenue,26,*:OperatingRevenueSummaryOfBusinessResults,JPY,doc,Japan GAAP
+revenue,27,*:BusinessRevenueSummaryOfBusinessResults,JPY,doc,Japan GAAP
+revenue,28,*:BusinessRevenueKeyFinancialData,JPY,doc,Japan GAAP
+revenue,29,*:NetSalesOfCompletedConstructionContractsSummaryOfBusinessResults,JPY,doc,Japan GAAP
+revenue,30,jppfs_cor:Revenue,JPY,doc,Japan GAAP
+revenue,31,jppfs_cor:NetSalesOfCompletedConstructionContractsCNS,JPY,doc,Japan GAAP
+revenue,32,jppfs_cor:OperatingIncomeINS,JPY,doc,Japan GAAP
 cost_of_sales,1,jpigp_cor:CostOfSalesIFRS,JPY,doc,IFRS
 cost_of_sales,2,jppfs_cor:CostOfSales,JPY,doc,Japan GAAP
 gross_profit,1,jpigp_cor:GrossProfitIFRS,JPY,doc,IFRS
@@ -20,6 +40,11 @@ sga_expenses,2,jppfs_cor:SellingGeneralAndAdministrativeExpenses,JPY,doc,Japan G
 operating_income,1,jpigp_cor:OperatingProfitLossIFRS,JPY,doc,IFRS
 operating_income,2,jpcrp_cor:OperatingIncomeLossUSGAAPSummaryOfBusinessResults,JPY,doc,US GAAP
 operating_income,3,jppfs_cor:OperatingIncome,JPY,doc,Japan GAAP
+operating_income,4,*:OperatingIncomeIFRSSummaryOfBusinessResults,JPY,doc,IFRS
+operating_income,5,*:OperatingIncomeLossIFRSSummaryOfBusinessResults,JPY,doc,IFRS
+operating_income,6,*:OperatingProfitIFRSSummaryOfBusinessResults,JPY,doc,IFRS
+operating_income,7,*:OperatingProfitLossIFRSSummaryOfBusinessResults,JPY,doc,IFRS
+operating_income,8,jppfs_cor:OperatingIncomeTotalBusiness,JPY,doc,Japan GAAP
 ordinary_income,1,jppfs_cor:OrdinaryIncome,JPY,doc,Japan GAAP
 ordinary_income,2,jpcrp_cor:OrdinaryIncomeLossSummaryOfBusinessResults,JPY,doc,Japan GAAP
 profit_before_tax,1,jpigp_cor:ProfitLossBeforeTaxIFRS,JPY,doc,IFRS
