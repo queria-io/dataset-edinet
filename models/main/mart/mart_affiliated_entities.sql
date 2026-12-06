@@ -19,3 +19,4 @@ select
     a.* exclude (doc_id)
 from {{ ref('stg_affiliated_entities') }} as a
 left join docs as d on a.doc_id = d.doc_id
+where d.doc_type_code in ('120', '160')

@@ -1,0 +1,66 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title: EDINET 企業の財務指標と訂正履歴
+description: |-
+  有価証券報告書と訂正有価証券報告書に記載された当期の主要な財務指標です。元の有報を特定できた訂正有報と、財務指標を取得できた当初の有報に 1 行ずつあります。元の有報と訂正有報の行は `original_doc_id` でまとめられます。
+
+  - `submit_datetime` と `unavailable_periods` は、書類一覧で確認できた提出と公開状況の履歴です。日時は日本時間です
+  - 元の書類を特定できない訂正と、財務指標を取得できない当初有報は収録しません。訂正有報で取得できなかった指標は NULL です
+  - 現在取下げ・不開示となっている書類は、財務値と原本 URL が NULL です。EDINET の一覧に通知や親書類が残っていない場合、過去時点の公開状況や提出履歴は復元できません
+  - 金額の単位は円です。経常利益は日本基準の書類に収録します
+primary_key: [doc_id]
+sources: [disclosure2]
+columns:
+  - name: doc_id
+    title: 値の出典となった書類管理番号
+  - name: original_doc_id
+    title: 当初の有価証券報告書の書類管理番号
+  - name: parent_doc_id
+    title: 訂正の対象になった書類管理番号
+    description: 訂正有報が直接参照する番号。当初の有報は NULL
+  - name: edinet_code
+    title: 提出者EDINETコード
+  - name: corporate_number
+    title: 提出者法人番号
+    description: 当初の有報に記録された法人番号
+    entity: corporate_number
+  - name: filer_name
+    title: 提出者名
+    description: 当初の有報に記録された名称
+  - name: period_start
+    title: 当期会計期間（自）
+  - name: period_end
+    title: 当期会計期間（至）
+  - name: submit_datetime
+    title: 書類の提出日時
+    description: EDINET の書類一覧 API の提出日時。日本時間
+  - name: unavailable_periods
+    title: 取下げ・不開示の期間
+    description: 開始を含み終了を含まない期間の配列。開始が NULL は時刻不明、終了が NULL は解除未確認。親書類の期間も含む
+  - name: currently_available
+    title: データセット更新時に取下げ・不開示通知が有効でなかったか
+  - name: accounting_standard
+    title: 会計基準
+    dimension: categorical
+  - name: is_consolidated
+    title: 連結の値か
+  - name: revenue
+    title: 売上高・営業収益
+  - name: operating_income
+    title: 営業利益
+  - name: ordinary_income
+    title: 経常利益
+  - name: net_income
+    title: 親会社株主に帰属する当期純利益
+  - name: total_assets
+    title: 総資産
+  - name: net_assets
+    title: 純資産
+  - name: source_url
+    title: 出典 URL
+    description: 当該行の値が載っている EDINET 書類の閲覧ページ
+  - name: xbrl_sha256
+    title: XBRL ファイルの SHA-256
+    description: 取得した ZIP のハッシュ。ZIP を保存していない書類は NULL
+  - name: xbrl_fetched_at
+    title: XBRL ファイルの取得日時
+    description: Queria の取得処理が ZIP を取得した日時。ZIP を保存していない書類は NULL

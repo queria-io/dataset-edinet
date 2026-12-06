@@ -11,6 +11,7 @@ revenue,9,jpcrp_cor:OrdinaryIncomeSummaryOfBusinessResults,JPY,doc,Japan GAAP
 revenue,10,jppfs_cor:OperatingRevenue1,JPY,doc,Japan GAAP
 revenue,11,jppfs_cor:NetSales,JPY,doc,Japan GAAP
 revenue,12,jppfs_cor:OperatingRevenue2,JPY,doc,Japan GAAP
+revenue,13,jpcrp030000-asr_E02144-000:TotalNetRevenuesIFRS,JPY,doc,IFRS
 cost_of_sales,1,jpigp_cor:CostOfSalesIFRS,JPY,doc,IFRS
 cost_of_sales,2,jppfs_cor:CostOfSales,JPY,doc,Japan GAAP
 gross_profit,1,jpigp_cor:GrossProfitIFRS,JPY,doc,IFRS

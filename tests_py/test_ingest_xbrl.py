@@ -141,13 +141,29 @@ def test_refetch_docs_without_zip(monkeypatch):
     main._ensure_xbrl_tables(conn)
     conn.execute(
         f'CREATE TABLE {main.DOCUMENTS_TABLE} ("docID" VARCHAR, "docTypeCode" VARCHAR, '
-        '"xbrlFlag" VARCHAR, "withdrawalStatus" VARCHAR, "submitDateTime" VARCHAR)'
+        '"xbrlFlag" VARCHAR, "withdrawalStatus" VARCHAR, "submitDateTime" VARCHAR, '
+        '"parentDocID" VARCHAR, "disclosureStatus" VARCHAR)'
     )
     conn.execute(
         f"INSERT INTO {main.DOCUMENTS_TABLE} VALUES "
-        "('NEW', '120', '1', '0', '2026-11-10'), ('OLD', '120', '1', '0', '2026-11-01'), "
-        "('KEPT', '120', '1', '0', '2026-11-05'), ('EMPTY', '120', '1', '0', '2026-11-06')"
+        "('NEW', '120', '1', '0', '2026-11-10', NULL, '0'), ('OLD', '120', '1', '0', '2026-11-01', NULL, '0'), "
+        "('CORRECTED', '130', '1', '0', '2026-11-09', 'OLD', '0'), "
+        "('NO_XBRL', '130', '0', '0', '2026-11-08', 'OLD', '0'), "
+        "('NO_PARENT', '130', '1', '0', '2026-11-08', NULL, '0'), "
+        "('WITHDRAWN', '130', '1', '0', '2026-11-08', 'OLD', '0'), "
+        "('WITHDRAWN', NULL, '0', '2', NULL, NULL, '0'), "
+        "('HIDDEN', '130', '1', '0', '2026-11-08', 'OLD', '2'), "
+        "('KEPT', '120', '1', '0', '2026-11-05', NULL, '0'), ('EMPTY', '120', '1', '0', '2026-11-06', NULL, '0')"
     )
+    conn.execute(f'ALTER TABLE {main.DOCUMENTS_TABLE} ADD COLUMN "opeDateTime" VARCHAR')
+    conn.execute(f"""
+        INSERT INTO {main.DOCUMENTS_TABLE} VALUES
+          ('RELEASED', '130', '1', '0', '2026-11-07', 'OLD', '0', NULL),
+          ('RELEASED', '130', '0', '0', '2026-11-07', 'OLD', '1', '2026-11-08 09:00'),
+          ('RELEASED', '130', '1', '0', '2026-11-07', 'OLD', '3', '2026-11-09 09:00'),
+          ('AMBIGUOUS', '130', '1', '0', '2026-11-07', 'OLD', '2', NULL),
+          ('AMBIGUOUS', '130', '1', '0', '2026-11-07', 'OLD', '3', '2026-11-09 09:00')
+    """)
     conn.execute(
         f"INSERT INTO {main.XBRL_PROGRESS_TABLE} VALUES "
         "('OLD', now(), 1, 'done'), ('KEPT', now(), 1, 'done'), ('EMPTY', now(), 0, 'empty')"
@@ -161,7 +177,10 @@ def test_refetch_docs_without_zip(monkeypatch):
         ).to_arrow_table(),
     )
     # 未取得の書類が先、ZIP を残していない取得済みの書類はその後
-    assert main._xbrl_docs_to_fetch(conn, keep_zips=True) == ["NEW", "OLD"]
+    monkeypatch.delenv("EDINET_XBRL_DOC_TYPES", raising=False)
+    assert main._xbrl_docs_to_fetch(conn, keep_zips=True) == ["NEW", "CORRECTED", "RELEASED", "OLD"]
+    assert main._xbrl_docs_to_fetch(conn) == ["NEW", "CORRECTED", "RELEASED"]
+    monkeypatch.setenv("EDINET_XBRL_DOC_TYPES", "120")
     assert main._xbrl_docs_to_fetch(conn) == ["NEW"]
     monkeypatch.setenv("EDINET_MAX_XBRL_DOCS_PER_RUN", "1")
     assert main._xbrl_docs_to_fetch(conn, keep_zips=True) == ["NEW"]

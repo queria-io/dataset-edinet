@@ -165,7 +165,7 @@ DEFAULT_MAX_DATES_PER_RUN = 1000
 
 # XBRL 本体 (type=1) を取る書類種別と 1 回の上限。ZIP は 1 件 0.6〜3MB で、4 秒間隔で
 # 1000 件 = 約 1.5 時間。過去分（約 10 万件）は日次の実行で新しい順に埋まる
-DEFAULT_XBRL_DOC_TYPES = "120,160"
+DEFAULT_XBRL_DOC_TYPES = "120,130,160"
 DEFAULT_MAX_XBRL_DOCS_PER_RUN = 1000
 # 何書類分をまとめて 1 トランザクションでコミットするか。1 書類ごとの COMMIT を
 # 避け DuckLake のスナップショット/Parquet ファイル数を抑える。
@@ -300,6 +300,7 @@ DBT_BUILD: tuple[tuple[str, ...], ...] = (
         "xbrl_namespaces_have_taxonomy",
         "stg_financial_facts_labels_present",
         "stg_financial_facts_relative_year_known",
+        "mart_company_financial_history_unique_document",
     ),
     ("docs", "generate"),
 )
@@ -609,6 +610,28 @@ def _xbrl_docs_to_fetch(
         os.environ.get("EDINET_MAX_XBRL_DOCS_PER_RUN", str(DEFAULT_MAX_XBRL_DOCS_PER_RUN))
     )
     ph = ", ".join("?" for _ in doc_types)
+    # 不開示開始の通知は開示再開後も一覧に残る。操作日時で最後の通知を判定する。
+    # 開始と解除の順序が取れない状態 2 の書類は、次回以降の取得を待つ。
+    unavailable = f"""
+        SELECT "docID" AS doc_id
+        FROM {DOCUMENTS_TABLE}
+        WHERE "withdrawalStatus" = '2' OR "disclosureStatus" = '2'
+        UNION
+        SELECT "parentDocID" AS doc_id
+        FROM {DOCUMENTS_TABLE}
+        WHERE "withdrawalStatus" = '1' AND "parentDocID" IS NOT NULL
+        UNION
+        SELECT "docID" AS doc_id
+        FROM {DOCUMENTS_TABLE}
+        WHERE "disclosureStatus" IN ('1', '3')
+        GROUP BY "docID"
+        HAVING coalesce(
+            max("opeDateTime") FILTER (WHERE "disclosureStatus" = '1') >
+            max("opeDateTime") FILTER (WHERE "disclosureStatus" = '3'),
+            count(*) FILTER (WHERE "disclosureStatus" = '1') > 0
+              AND count(*) FILTER (WHERE "disclosureStatus" = '3') = 0
+        )
+    """
     conn.register("_fetched", _fetched_doc_ids(conn, "xbrl_fetch_progress"))
     rows = conn.execute(
         f"""
@@ -618,6 +641,10 @@ def _xbrl_docs_to_fetch(
         WHERE d."docTypeCode" IN ({ph})
           AND d."xbrlFlag" = '1'
           AND d."withdrawalStatus" = '0'
+          AND (d."docTypeCode" <> '130' OR d."parentDocID" IS NOT NULL)
+          AND d."docID" NOT IN (
+              SELECT doc_id FROM ({unavailable}) WHERE doc_id IS NOT NULL
+          )
           AND p.doc_id IS NULL
         GROUP BY d."docID"
         ORDER BY max(d."submitDateTime") DESC
@@ -637,6 +664,9 @@ def _xbrl_docs_to_fetch(
         JOIN _done AS p ON d."docID" = p.doc_id
         LEFT JOIN {XBRL_FILES_TABLE} AS f ON d."docID" = f.doc_id
         WHERE f.doc_id IS NULL
+          AND d."docID" NOT IN (
+              SELECT doc_id FROM ({unavailable}) WHERE doc_id IS NOT NULL
+          )
         GROUP BY d."docID"
         ORDER BY max(d."submitDateTime") DESC
         LIMIT {cap - len(docs)}
