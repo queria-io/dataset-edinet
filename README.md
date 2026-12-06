@@ -25,6 +25,7 @@
 | `main.mart_funds` | 1 行が 1 ファンド。投資信託・ETF などの特定有価証券のファンド名・区分・発行者 |
 | `main.stg_financial_facts` | 1 行が 1 要素・1 コンテキスト。有価証券報告書・半期報告書の財務データの本体 |
 | `main.mart_company_financials` | 1 行が 1 社・1 決算期。有報の損益・貸借対照表・キャッシュ・フローの主要な項目と営業利益率・ROE などの指標を、会計基準をまたいで統一したもの |
+| `main.mart_company_financial_history` | 1 行が 1 書類。有報と訂正有報の財務の値を、EDINET で公表された日時とともに並べたもの。ある時点で公表済みだった値を引ける |
 | `main.mart_business_results` | 1 行が 1 書類・1 会計年度。有報の主要経営指標を会計基準をまたいで統一したもの |
 | `main.mart_human_capital` | 1 行が 1 書類。有報の従業員の状況・女性活躍と育児休業の指標・女性役員 |
 | `main.mart_affiliated_entities` | 1 行が 1 書類・1 関係会社。有報の関係会社の状況（親会社・連結子会社・持分法適用関連会社などの名称・住所・資本金・事業・議決権の所有割合・関係内容） |
@@ -131,6 +132,21 @@ SELECT edinet_code, company_name, head_office_address, submit_date
 FROM edinet.main.mart_company_profiles
 WHERE head_office_phone_digits = '0364358440'
 ORDER BY submit_date DESC;
+```
+
+日付付きのデータ（株価や自分で作った特徴量など）に、各日付の時点で公表済みだった直近の決算期の財務の値をつなぐ。特徴量は Queria に自分のプライベートデータセットとして置けば、この表と同じ SQL で結合できます（下の例では `my_features.main.daily`、列 `code` は証券コード 4 桁、`ts` は日時）。後から公表された訂正や次の決算期の値は混ざりません。`disclosed_at` は日本時間です:
+
+```sql
+WITH history AS (
+  -- 各書類が公表された時点で最新の決算期の行だけを残す（過去の決算期を後から訂正した行を外す）
+  SELECT *, left(sec_code, 4) AS code
+  FROM edinet.main.mart_company_financial_history
+  QUALIFY period_end = max(period_end) OVER (PARTITION BY edinet_code ORDER BY disclosed_at)
+)
+SELECT f.*, h.period_end, h.revenue, h.operating_income, h.net_income, h.roe, h.disclosed_at
+FROM my_features.main.daily AS f
+ASOF LEFT JOIN history AS h
+  ON f.code = h.code AND f.ts >= h.disclosed_at;
 ```
 
 ## 収録範囲の注意

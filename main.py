@@ -165,7 +165,7 @@ DEFAULT_MAX_DATES_PER_RUN = 1000
 
 # XBRL 本体 (type=1) を取る書類種別と 1 回の上限。ZIP は 1 件 0.6〜3MB で、4 秒間隔で
 # 1000 件 = 約 1.5 時間。過去分（約 10 万件）は日次の実行で新しい順に埋まる
-DEFAULT_XBRL_DOC_TYPES = "120,160"
+DEFAULT_XBRL_DOC_TYPES = "120,130,160"
 DEFAULT_MAX_XBRL_DOCS_PER_RUN = 1000
 # 何書類分をまとめて 1 トランザクションでコミットするか。1 書類ごとの COMMIT を
 # 避け DuckLake のスナップショット/Parquet ファイル数を抑える。
