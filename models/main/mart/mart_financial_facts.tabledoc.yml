@@ -5,8 +5,8 @@ description: |-
 
   - 元は提出された XBRL（書類取得 API type=1）です。項目名は金融庁のタクソノミの、書類と同じ年版のラベルです。EDINET が XBRL を配らなくなった過去の一部の書類だけ、以前に取った EDINET の変換 CSV（type=5）の行です。`source` で分けられます
 
-  - `doc_type_code` で書類の種類を分けます（120=有価証券報告書、160=半期報告書）
-  - 提出時点の本体だけで、訂正報告書による訂正は反映していません
+  - `doc_type_code` で書類の種類を分けます（120=有価証券報告書、130=訂正有価証券報告書、160=半期報告書）
+  - 訂正有報の行は、訂正後の書類の値です。元の有報の行は訂正後も残ります
 sources: [disclosure2]
 columns:
   - name: doc_id
@@ -24,7 +24,7 @@ columns:
     title: 提出者名
   - name: doc_type_code
     title: 書類種別コード
-    description: 120=有価証券報告書 / 160=半期報告書
+    description: 120=有価証券報告書 / 130=訂正有価証券報告書 / 160=半期報告書
   - name: period_end
     title: 会計期間（至）
     description: 対象事業年度の末日。半期報告書も事業年度末
