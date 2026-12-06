@@ -2,6 +2,9 @@ $schema: https://tabledoc.queria.io/schemas/table/v1.json
 title: EDINET 書類一覧
 description: |-
   EDINET に提出された書類（有価証券報告書・四半期報告書・大量保有報告書など）のメタデータです。1 行が 1 書類で、提出者の法人番号を持ちます。
+
+  - 取下げ・書類情報の修正・不開示があった書類は、最後の操作の後の状態です。提出と各回の操作の行は `mart_document_history` にあります
+primary_key: [doc_id]
 sources: [disclosure2]
 columns:
   - name: doc_id
@@ -55,6 +58,7 @@ columns:
     title: 親書類管理番号
   - name: ope_datetime
     title: 書類情報修正日時
+    description: 最後の取下げ・書類情報の修正・不開示の操作の日時。操作の無い書類は NULL
   - name: withdrawal_status
     title: 取下区分
   - name: is_withdrawn

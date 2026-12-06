@@ -300,6 +300,10 @@ DBT_BUILD: tuple[tuple[str, ...], ...] = (
         "xbrl_namespaces_have_taxonomy",
         "stg_financial_facts_labels_present",
         "stg_financial_facts_relative_year_known",
+        # 財務の値の回帰テスト。対応表やモデルの誤りで値が崩れたら公開しない
+        "mart_company_financials_balance_sheet_balances",
+        "mart_company_financials_matches_summary",
+        "mart_company_financials_matches_next_year",
     ),
     ("docs", "generate"),
 )
