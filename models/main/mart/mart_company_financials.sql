@@ -51,8 +51,16 @@ facts as (
         f.context_id not like '%NonConsolidatedMember' as is_consolidated,
         f.numeric_value
     from {{ ref('mart_financial_facts') }} as f
+    -- 対応表の *:Name は、会社独自の要素（jpcrp030000-asr_E02144-000:Name など、提出者ごとに名前空間が違う）を
+    -- 名前の後ろ半分だけで引く。標準の要素は名前空間ごと一致させる
     join items as i
-        on f.element_id = i.element_id
+        on (
+            case
+                when f.element_id like 'jpcrp030000-asr\_%' escape '\'
+                    then '*:' || split_part(f.element_id, ':', 2)
+                else f.element_id
+            end
+        ) = i.element_id
         and f.unit_id = i.unit_id
     left join standards as s
         on f.doc_id = s.doc_id
