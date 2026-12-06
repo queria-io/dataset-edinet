@@ -4,8 +4,6 @@ set -euo pipefail
 # (未取得日だけを取る)。build-fdl.sh は公開中のバージョンの fdl checkout から始まる
 # 説明 (テーブルの tabledoc.yml) の無いテーブル (取り込んだままの _source と dbt の中間テーブル) は掲載しない
 export FDL_UNDESCRIBED="${FDL_UNDESCRIBED:-hidden}"
-# XBRL の ZIP (EDINET_XBRL_DIR) を fdl のアセットとして push する。
-# 渡されないとき (GitHub Actions) はリポジトリの .xbrl に置く。置かないと ZIP がアセットに残らない
-export EDINET_XBRL_DIR="${EDINET_XBRL_DIR:-$PWD/.xbrl}"
-export FDL_ASSETS="${FDL_ASSETS:-$EDINET_XBRL_DIR}"
+# 古い作業環境に残った ZIP も共通ビルドのアセット収集に渡さない。
+unset FDL_ASSETS
 exec "$(dirname "$0")/../shared/scripts/build-fdl.sh" "$@"

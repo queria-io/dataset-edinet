@@ -4,7 +4,7 @@ columns:
   - name: doc_id
     description: 書類管理番号
   - name: sha256
-    description: ZIP の SHA-256（小文字の 16 進）。ZIP はリポジトリの assets/<sha256> にある
+    description: 旧版で保存した ZIP の SHA-256。新規の ZIP は保存しない
     asset: true
   - name: bytes
     description: ZIP のバイト数

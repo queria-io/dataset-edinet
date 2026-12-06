@@ -72,6 +72,7 @@ def test_ingest_xbrl_and_reparse(monkeypatch):
     monkeypatch.setattr(
         main, "_fetched_doc_ids", lambda conn, table: conn.execute(f"SELECT doc_id FROM edinet._source.{table}").fetch_arrow_table()
     )
+    assert conn.execute(f"SELECT count(*) FROM {main.XBRL_FILES_TABLE}").fetchone() == (0,)
     main.reparse_affiliates(conn)
     assert conn.execute(names).fetchall() == expected
 
@@ -98,43 +99,14 @@ def test_build_only_refreshes_taxonomy_first(monkeypatch):
     monkeypatch.setattr(main, "ingest", lambda: calls.append("ingest"))
     monkeypatch.setattr(main, "refresh_taxonomy", lambda: calls.append("taxonomy"))
     monkeypatch.setattr(main, "run_dbt", lambda *_: calls.append("dbt"))
-    for argv, expected in ((["build"], ["taxonomy", "dbt"]), ([], ["ingest", "dbt"])):
+    for argv, expected in ((["build"], ["taxonomy", "dbt"]), (["ingest"], ["ingest", "dbt"]), ([], ["ingest", "dbt"])):
         calls.clear()
         monkeypatch.setattr(main.sys, "argv", ["main.py", *argv])
         main.main()
         assert calls == expected
 
 
-def test_keep_zip_and_drop_pushed(tmp_path, monkeypatch):
-    import hashlib
-
-    conn = duckdb.connect()
-    conn.execute("ATTACH ':memory:' AS edinet")
-    conn.execute("CREATE SCHEMA edinet._source")
-    main._ensure_xbrl_tables(conn)
-    main.ingest_xbrl(conn, FakeClient(), ["S1", "S2"], folder=tmp_path)
-
-    raw = (tmp_path / "S1.zip").read_bytes()
-    assert not (tmp_path / "S2.zip").exists()
-    assert conn.execute(f"SELECT doc_id, sha256, bytes FROM {main.XBRL_FILES_TABLE}").fetchall() == [
-        ("S1", hashlib.sha256(raw).hexdigest(), len(raw))
-    ]
-
-    # fdl のビルドでなければ消さない
-    monkeypatch.delenv("FDL_WORKING", raising=False)
-    main.drop_pushed_zips(conn, tmp_path)
-    assert (tmp_path / "S1.zip").exists()
-    (tmp_path / "S3.zip").write_bytes(b"PK")
-    monkeypatch.setenv("FDL_WORKING", "work.sqlite")
-    main.drop_pushed_zips(conn, tmp_path)
-    assert sorted(p.name for p in tmp_path.iterdir()) == ["S3.zip"]
-
-
-def test_no_folder_keeps_nothing():
-    assert main.keep_zip(None, "S1", b"PK", None) == []
-
-
-def test_refetch_docs_without_zip(monkeypatch):
+def test_fetch_only_currently_available_documents(monkeypatch):
     conn = duckdb.connect()
     conn.execute("ATTACH ':memory:' AS edinet")
     conn.execute("CREATE SCHEMA edinet._source")
@@ -176,11 +148,57 @@ def test_refetch_docs_without_zip(monkeypatch):
             f"SELECT doc_id FROM edinet._source.{table} WHERE {where}"
         ).to_arrow_table(),
     )
-    # 未取得の書類が先、ZIP を残していない取得済みの書類はその後
+    main._prepare_unavailable_documents(conn)
     monkeypatch.delenv("EDINET_XBRL_DOC_TYPES", raising=False)
-    assert main._xbrl_docs_to_fetch(conn, keep_zips=True) == ["NEW", "CORRECTED", "RELEASED", "OLD"]
     assert main._xbrl_docs_to_fetch(conn) == ["NEW", "CORRECTED", "RELEASED"]
     monkeypatch.setenv("EDINET_XBRL_DOC_TYPES", "120")
     assert main._xbrl_docs_to_fetch(conn) == ["NEW"]
     monkeypatch.setenv("EDINET_MAX_XBRL_DOCS_PER_RUN", "1")
-    assert main._xbrl_docs_to_fetch(conn, keep_zips=True) == ["NEW"]
+    assert main._xbrl_docs_to_fetch(conn) == ["NEW"]
+
+
+def test_withdrawal_rewrites_the_shared_parquet(tmp_path):
+    with duckdb.connect() as conn:
+        conn.execute("LOAD ducklake")
+        conn.execute(f"ATTACH 'ducklake:{tmp_path / 'catalog.ducklake'}' AS edinet "
+                     f"(DATA_PATH '{tmp_path / 'data'}', DATA_INLINING_ROW_LIMIT 0)")
+        conn.execute("CREATE SCHEMA edinet._source")
+        main._ensure_tables(conn)
+        main._ensure_xbrl_tables(conn)
+        conn.execute(f"CREATE TABLE {main.CSV_FACTS_TABLE} (doc_id VARCHAR)")
+        conn.execute(f"""
+            INSERT INTO {main.DOCUMENTS_TABLE} ("docID", "parentDocID", "withdrawalStatus", "disclosureStatus")
+            VALUES ('ORIGINAL', NULL, '0', '0'), ('CHILD', 'ORIGINAL', '0', '0'),
+                ('NOTICE', 'ORIGINAL', '1', '0'), ('PUBLIC', NULL, '0', '0'),
+                ('S1', NULL, '0', '3')
+        """)
+        conn.execute(f"""
+            UPDATE {main.DOCUMENTS_TABLE} SET "opeDateTime" = '2026-11-09 09:00' WHERE "docID" = 'S1'
+        """)
+        for table in (main.CSV_FACTS_TABLE, main.XBRL_FILES_TABLE, *(table for _, table, _ in main._XBRL_TABLES)):
+            conn.execute(f"INSERT INTO {table} (doc_id) VALUES ('ORIGINAL'), ('CHILD'), ('PUBLIC'), ('S1')")
+        before = conn.execute("""
+            SELECT data_file FROM ducklake_list_files('edinet', 'xbrl_facts', schema => '_source')
+        """).fetchone()[0]
+
+        main._prepare_unavailable_documents(conn)
+        assert conn.execute("SELECT doc_id FROM _unavailable_edinet_docs ORDER BY doc_id").fetchall() == [
+            ("CHILD",), ("ORIGINAL",),
+        ]
+        main.purge_unavailable_contents(conn)
+        after = conn.execute("""
+            SELECT data_file, delete_file
+            FROM ducklake_list_files('edinet', 'xbrl_facts', schema => '_source')
+        """).fetchall()
+        assert len(after) == 1
+        assert after[0][0] != before and after[0][1] is None
+        assert conn.execute("SELECT doc_id FROM read_parquet(?)", [after[0][0]]).fetchall() == [("PUBLIC",)]
+        assert conn.execute(f"SELECT doc_id FROM {main.XBRL_FILES_TABLE}").fetchall() == [("PUBLIC",)]
+        assert main._fetched_doc_ids(conn, "xbrl_fetch_progress").column("doc_id").to_pylist() == ["PUBLIC"]
+
+        reopens = dict(conn.execute("SELECT doc_id, reopened_at FROM _edinet_reopens_to_check").fetchall())
+        assert reopens == {"S1": "2026-11-09 09:00"}
+        main.ingest_xbrl(conn, FakeClient(), ["S1"], reopens=reopens)
+        main._prepare_unavailable_documents(conn)
+        assert conn.execute("SELECT doc_id FROM _edinet_reopens_to_check").fetchall() == []
+        assert main._fetched_doc_ids(conn, "xbrl_fetch_progress").column("doc_id").to_pylist() == ["PUBLIC", "S1"]

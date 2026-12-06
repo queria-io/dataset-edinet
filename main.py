@@ -13,7 +13,6 @@ fdl checkout の作業場の DuckLake カタログ (FDL_WORKING) の ``_source.d
 
 from __future__ import annotations
 
-import hashlib
 import json
 import logging
 import os
@@ -57,6 +56,8 @@ XBRL_NAMESPACES_TABLE = "edinet._source.xbrl_namespaces"
 TAXONOMY_LABELS_TABLE = "edinet._source.taxonomy_labels"
 XBRL_PROGRESS_TABLE = "edinet._source.xbrl_fetch_progress"
 AFFILIATES_TABLE = "edinet._source.affiliated_entities"
+CSV_FACTS_TABLE = "edinet._source.financial_facts"
+XBRL_REOPENS_TABLE = "edinet._source.xbrl_confirmed_reopens"
 XBRL_FILES_TABLE = "edinet._source.xbrl_files"
 
 # 書類一覧 API results の項目（出力順）。_source には VARCHAR でそのまま保持し、
@@ -142,10 +143,6 @@ _XBRL_NAMESPACES_ARROW_SCHEMA = pa.schema(
     [("doc_id", pa.string()), ("prefix", pa.string()), ("uri", pa.string())]
 )
 
-_XBRL_FILES_ARROW_SCHEMA = pa.schema(
-    [("doc_id", pa.string()), ("sha256", pa.string()), ("bytes", pa.int64()), ("fetched_at", pa.timestamp("us"))]
-)
-
 _AFFILIATES_ARROW_SCHEMA = pa.schema(
     [("doc_id", pa.string()), ("context_id", pa.string()), ("row_seq", pa.int32())]
     + [(f, pa.string()) for f in affiliates.FIELDS if f != "row_seq"]
@@ -224,8 +221,7 @@ STEPS = ("ingest", "build")
 def steps(argv: list[str]) -> list[str]:
     """``python main.py [ingest] [build]``。省くと両方を順に流す。
 
-    取り込みとビルドを別々に公開できるようにする。ビルドやテストが落ちても、
-    取り込みだけを先に公開しておけば、同じ書類を取り直さずに済む。
+    取得後は書類の公開状況を反映したモデルまで作り直す。
     """
     unknown = [a for a in argv if a not in STEPS]
     if unknown:
@@ -238,23 +234,18 @@ def main() -> None:
     chosen = steps(sys.argv[1:])
     if "ingest" in chosen:
         ingest()
-    # 取り込みだけのときはモデルを作り直さず、SQL のコンパイルだけを流す。fdl commit に渡す
-    # 記述のテーブルの SQL は target/manifest.json の compiled_code から足す
-    # (shared/scripts/dbt_lineage.py) ので、無いとそのバージョンから SQL と依存先が消える
-    if "build" not in chosen:
-        run_dbt((("compile",),), target)
-    if "build" in chosen:
-        # ビルドだけを流すときも、新しく公表されたタクソノミは先に入れる。
-        # 入れないと xbrl_namespaces_have_taxonomy が落ち続け、取り込みの側で入れるまで直らない
-        if "ingest" not in chosen:
-            refresh_taxonomy()
-        run_dbt(DBT_BUILD, target)
+    else:
+        refresh_taxonomy()
+    # 書類の公開状態と、materialized table の内容を同じバージョンで更新する。
+    run_dbt(DBT_BUILD, target)
 
 
 def refresh_taxonomy() -> None:
     with _ducklake_connect() as conn:
         conn.execute("CREATE SCHEMA IF NOT EXISTS edinet._source")
         _ensure_xbrl_tables(conn)
+        _prepare_unavailable_documents(conn)
+        purge_unavailable_contents(conn)
         ingest_taxonomy(conn)
 
 
@@ -275,14 +266,14 @@ def ingest() -> None:
         logger.info("fetch %d dates (%s 〜 %s)", len(targets), start, end)
         ingest_documents(conn, client, targets)
         fdl_read.refresh(conn)
+        _prepare_unavailable_documents(conn)
+        purge_unavailable_contents(conn)
         ingest_companies(conn)
         ingest_funds(conn)
-        folder = xbrl_dir()
-        if folder is not None:
-            drop_pushed_zips(conn, folder)
-        xbrl_doc_ids = _xbrl_docs_to_fetch(conn, keep_zips=folder is not None)
+        xbrl_doc_ids = _xbrl_docs_to_fetch(conn)
         logger.info("fetch XBRL for %d docs", len(xbrl_doc_ids))
-        ingest_xbrl(conn, client, xbrl_doc_ids, folder)
+        reopens = dict(conn.execute("SELECT doc_id, reopened_at FROM _edinet_reopens_to_check").fetchall())
+        ingest_xbrl(conn, client, xbrl_doc_ids, reopens=reopens)
         fdl_read.refresh(conn)
         ingest_taxonomy(conn)
         if os.environ.get("EDINET_REPARSE_AFFILIATES") == "1":
@@ -408,7 +399,6 @@ _XBRL_TABLES = (
     ("labels", XBRL_LABELS_TABLE, _XBRL_LABELS_ARROW_SCHEMA),
     ("namespaces", XBRL_NAMESPACES_TABLE, _XBRL_NAMESPACES_ARROW_SCHEMA),
     ("affiliates", AFFILIATES_TABLE, _AFFILIATES_ARROW_SCHEMA),
-    ("files", XBRL_FILES_TABLE, _XBRL_FILES_ARROW_SCHEMA),
     ("progress", XBRL_PROGRESS_TABLE, _XBRL_PROGRESS_ARROW_SCHEMA),
 )
 
@@ -425,56 +415,16 @@ def fetch_deadline(until: str | None, start: datetime) -> datetime | None:
     return t if t > start else t + timedelta(days=1)
 
 
-def keep_zip(folder: Path | None, doc_id: str, raw: bytes | None, now: datetime) -> list[dict]:
-    """type=1 の ZIP を ``folder`` に ``<doc_id>.zip`` で置き、xbrl_files の行を返す。
-
-    置いた ZIP は fdl commit --assets がアセット (assets/<sha256>) として上げる。
-    ``folder`` が無いときは置かず、行も作らない（行が指すファイルが無いと push が通らない）。
-    """
-    if folder is None or raw is None:
-        return []
-    (folder / f"{doc_id}.zip").write_bytes(raw)
-    return [{"doc_id": doc_id, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw), "fetched_at": now}]
-
-
-def drop_pushed_zips(conn: duckdb.DuckDBPyConnection, folder: Path) -> None:
-    """公開済みのバージョンが既に持つ ZIP を手元から消す。
-
-    fdl のビルドは公開中のバージョンを checkout してから始まるので、その xbrl_files に
-    行がある書類の ZIP はアップロード済み。残すと fdl commit --assets がフォルダ全体の
-    sha256 を毎回計算し直す。fdl を使わないビルド（FDL_WORKING が無い）では、
-    ZIP はどこにも上がっていないので消さない。
-    """
-    if not os.environ.get("FDL_WORKING"):
-        return
-    pushed = {
-        doc_id
-        for (doc_id,) in conn.execute(f"SELECT DISTINCT doc_id FROM {XBRL_FILES_TABLE}").fetchall()
-    }
-    for path in folder.glob("*.zip"):
-        if path.stem in pushed:
-            path.unlink()
-
-
-def xbrl_dir() -> Path | None:
-    """ZIP を置くフォルダ (EDINET_XBRL_DIR)。無ければ作る。未設定なら置かない。"""
-    value = os.environ.get("EDINET_XBRL_DIR")
-    if not value:
-        return None
-    folder = Path(value)
-    folder.mkdir(parents=True, exist_ok=True)
-    return folder
-
-
 def ingest_xbrl(
     conn: duckdb.DuckDBPyConnection,
     client: EdinetClient,
     doc_ids: list[str],
-    folder: Path | None = None,
+    *,
+    reopens: dict[str, str] | None = None,
 ) -> None:
     """XBRL 本体 (type=1) を取り、値・context・会社のラベルと関係会社の表を入れる。
 
-    ``folder`` を渡すと、ZIP をそこに置いて xbrl_files に記録する（``keep_zip``）。
+    ZIP 本体はメモリで読み、ファイルやアセットとして保存しない。
 
     値はインスタンスに書かれたまま入れ、項目名や相対年度は dbt で付ける。
     テキストブロックの HTML も値として残すので、関係会社の読み方を直したときは
@@ -499,6 +449,17 @@ def ingest_xbrl(
                 conn.register("_batch", pa.Table.from_pylist(batch[key], schema=schema))
                 conn.execute(f"INSERT INTO {table} SELECT * FROM _batch")
                 conn.unregister("_batch")
+        confirmed = [
+            (row["doc_id"], reopens[row["doc_id"]])
+            for row in batch["progress"]
+            if reopens and row["row_count"] and row["doc_id"] in reopens
+        ]
+        if confirmed:
+            conn.execute(
+                f"DELETE FROM {XBRL_REOPENS_TABLE} WHERE doc_id IN (SELECT unnest(?))",
+                [[doc_id for doc_id, _ in confirmed]],
+            )
+            conn.executemany(f"INSERT INTO {XBRL_REOPENS_TABLE} VALUES (?, ?)", confirmed)
         conn.execute("COMMIT")
         for rows in batch.values():
             rows.clear()
@@ -512,7 +473,6 @@ def ingest_xbrl(
         now = datetime.now()
         raw = client.get_document_xbrl(doc_id)
         read = _read_xbrl(doc_id, raw, now)
-        read["files"] = keep_zip(folder, doc_id, raw, now)
         for key, rows in read.items():
             batch[key].extend(rows)
         n = len(read["facts"])
@@ -590,15 +550,100 @@ def ingest_taxonomy(conn: duckdb.DuckDBPyConnection) -> None:
         logger.info("taxonomy %s: %d labels", release, len(rows))
 
 
-def _xbrl_docs_to_fetch(
-    conn: duckdb.DuckDBPyConnection, keep_zips: bool = False
-) -> list[str]:
-    """XBRL を未取得の書類を、提出日時の新しい順に返す（上限あり）。
+def _prepare_unavailable_documents(conn: duckdb.DuckDBPyConnection) -> None:
+    """現在の一覧に取下げ・不開示の通知がある文書と子書類を集める。"""
+    conn.execute(f"""
+        CREATE OR REPLACE TEMP TABLE _unavailable_edinet_docs AS
+        WITH RECURSIVE documents AS (SELECT * FROM {DOCUMENTS_TABLE}),
+        affected(doc_id) AS (
+            SELECT doc_id
+            FROM (
+                SELECT "docID" AS doc_id FROM documents
+                WHERE "withdrawalStatus" = '2' OR "disclosureStatus" = '2'
+                UNION
+                SELECT "parentDocID" FROM documents WHERE "withdrawalStatus" = '1'
+                UNION
+                SELECT "docID" FROM documents
+                WHERE "disclosureStatus" IN ('1', '3')
+                GROUP BY "docID"
+                HAVING coalesce(
+                    max("opeDateTime") FILTER (WHERE "disclosureStatus" = '1') >
+                    max("opeDateTime") FILTER (WHERE "disclosureStatus" = '3'),
+                    count(*) FILTER (WHERE "disclosureStatus" = '1') > 0
+                      AND count(*) FILTER (WHERE "disclosureStatus" = '3') = 0
+                )
+            ) WHERE doc_id IS NOT NULL
+            UNION
+            SELECT d."docID" FROM documents AS d
+            JOIN affected AS a ON a.doc_id = d."parentDocID"
+            WHERE d."docID" IS NOT NULL AND d."withdrawalStatus" <> '1'
+        )
+        SELECT doc_id FROM affected
+    """)
+    # 開始と解除を同時に知った場合も、解除前に取得した本文を使い続けない。
+    conn.execute(f"""
+        CREATE OR REPLACE TEMP TABLE _edinet_reopens_to_check AS
+        WITH RECURSIVE documents AS (SELECT * FROM {DOCUMENTS_TABLE}),
+        restored(doc_id, reopened_at) AS (
+            SELECT "docID", "opeDateTime" FROM documents
+            WHERE "disclosureStatus" = '3' AND "opeDateTime" IS NOT NULL AND "docID" IS NOT NULL
+            UNION
+            SELECT d."docID", r.reopened_at FROM documents AS d
+            JOIN restored AS r ON r.doc_id = d."parentDocID"
+            WHERE d."docID" IS NOT NULL AND d."withdrawalStatus" <> '1'
+        ),
+        latest AS (SELECT doc_id, max(reopened_at) AS reopened_at FROM restored GROUP BY doc_id)
+        SELECT l.doc_id, l.reopened_at FROM latest AS l
+        WHERE NOT EXISTS (
+            SELECT 1 FROM {XBRL_REOPENS_TABLE} AS c
+            WHERE c.doc_id = l.doc_id AND c.reopened_at = l.reopened_at
+        )
+    """)
 
-    ``keep_zips`` のときは、未取得の書類が上限に届かなければ、取得済みで ZIP を
-    残していない書類（xbrl_files に行が無いもの）を新しい順に足す。ZIP を残す前に
-    取った書類の ZIP を、未取得の書類を取り終えてから取り直すため。
-    """
+
+def purge_unavailable_contents(conn: duckdb.DuckDBPyConnection) -> None:
+    """新版のデータファイルから文書由来の内容を取り除く。旧版は FDL で別途撤回する。"""
+    to_remove = "SELECT doc_id FROM _unavailable_edinet_docs UNION SELECT doc_id FROM _edinet_reopens_to_check"
+    if not conn.execute(f"SELECT count(*) FROM ({to_remove})").fetchone()[0]:
+        return
+    tables = (CSV_FACTS_TABLE, XBRL_FILES_TABLE, *(table for _, table, _ in _XBRL_TABLES))
+    fdl_read.refresh(conn)
+    conn.execute("BEGIN")
+    try:
+        for table in tables:
+            logger.info("checking document rows in %s", table)
+            deleted = conn.execute(f"""
+                DELETE FROM {table}
+                WHERE doc_id IN ({to_remove})
+            """).fetchone()[0]
+            if deleted:
+                logger.info("removed %d rows from %s", deleted, table)
+        conn.execute("COMMIT")
+    except BaseException:
+        conn.execute("ROLLBACK")
+        raise
+
+    # Rewrite sees committed delete vectors. Recheck all affected tables so a retry
+    # also finishes a rewrite interrupted after the transaction committed.
+    for table in tables:
+        table_name = table.rsplit(".", 1)[1]
+        deleted_files = f"""
+            SELECT count(*) FROM ducklake_list_files('edinet', '{table_name}', schema => '_source')
+            WHERE delete_file IS NOT NULL
+        """
+        if conn.execute(deleted_files).fetchone()[0]:
+            fdl_read.refresh(conn)
+            conn.execute(f"""
+                CALL ducklake_rewrite_data_files(
+                    'edinet', '{table_name}', schema => '_source', delete_threshold => 0.0
+                )
+            """).fetchall()
+            if conn.execute(deleted_files).fetchone()[0]:
+                raise RuntimeError(f"unrewritten delete files remain in {table}")
+
+
+def _xbrl_docs_to_fetch(conn: duckdb.DuckDBPyConnection) -> list[str]:
+    """現在公開されている未取得の XBRL を、提出日時の新しい順に返す。"""
     doc_types = [
         t.strip()
         for t in os.environ.get("EDINET_XBRL_DOC_TYPES", DEFAULT_XBRL_DOC_TYPES).split(",")
@@ -610,70 +655,30 @@ def _xbrl_docs_to_fetch(
         os.environ.get("EDINET_MAX_XBRL_DOCS_PER_RUN", str(DEFAULT_MAX_XBRL_DOCS_PER_RUN))
     )
     ph = ", ".join("?" for _ in doc_types)
-    # 不開示開始の通知は開示再開後も一覧に残る。操作日時で最後の通知を判定する。
-    # 開始と解除の順序が取れない状態 2 の書類は、次回以降の取得を待つ。
-    unavailable = f"""
-        SELECT "docID" AS doc_id
-        FROM {DOCUMENTS_TABLE}
-        WHERE "withdrawalStatus" = '2' OR "disclosureStatus" = '2'
-        UNION
-        SELECT "parentDocID" AS doc_id
-        FROM {DOCUMENTS_TABLE}
-        WHERE "withdrawalStatus" = '1' AND "parentDocID" IS NOT NULL
-        UNION
-        SELECT "docID" AS doc_id
-        FROM {DOCUMENTS_TABLE}
-        WHERE "disclosureStatus" IN ('1', '3')
-        GROUP BY "docID"
-        HAVING coalesce(
-            max("opeDateTime") FILTER (WHERE "disclosureStatus" = '1') >
-            max("opeDateTime") FILTER (WHERE "disclosureStatus" = '3'),
-            count(*) FILTER (WHERE "disclosureStatus" = '1') > 0
-              AND count(*) FILTER (WHERE "disclosureStatus" = '3') = 0
-        )
-    """
     conn.register("_fetched", _fetched_doc_ids(conn, "xbrl_fetch_progress"))
-    rows = conn.execute(
-        f"""
-        SELECT d."docID"
-        FROM {DOCUMENTS_TABLE} AS d
-        LEFT JOIN _fetched AS p ON d."docID" = p.doc_id
-        WHERE d."docTypeCode" IN ({ph})
-          AND d."xbrlFlag" = '1'
-          AND d."withdrawalStatus" = '0'
-          AND (d."docTypeCode" <> '130' OR d."parentDocID" IS NOT NULL)
-          AND d."docID" NOT IN (
-              SELECT doc_id FROM ({unavailable}) WHERE doc_id IS NOT NULL
-          )
-          AND p.doc_id IS NULL
-        GROUP BY d."docID"
-        ORDER BY max(d."submitDateTime") DESC
-        LIMIT {cap}
-        """,
-        doc_types,
-    ).fetchall()
-    conn.unregister("_fetched")
-    docs = [r[0] for r in rows]
-    if not keep_zips or len(docs) >= cap:
-        return docs
-    conn.register("_done", _fetched_doc_ids(conn, "xbrl_fetch_progress", "status = 'done'"))
-    again = conn.execute(
-        f"""
-        SELECT d."docID"
-        FROM {DOCUMENTS_TABLE} AS d
-        JOIN _done AS p ON d."docID" = p.doc_id
-        LEFT JOIN {XBRL_FILES_TABLE} AS f ON d."docID" = f.doc_id
-        WHERE f.doc_id IS NULL
-          AND d."docID" NOT IN (
-              SELECT doc_id FROM ({unavailable}) WHERE doc_id IS NOT NULL
-          )
-        GROUP BY d."docID"
-        ORDER BY max(d."submitDateTime") DESC
-        LIMIT {cap - len(docs)}
-        """
-    ).fetchall()
-    conn.unregister("_done")
-    return docs + [r[0] for r in again]
+    try:
+        rows = conn.execute(
+            f"""
+            SELECT d."docID"
+            FROM {DOCUMENTS_TABLE} AS d
+            LEFT JOIN _fetched AS p ON d."docID" = p.doc_id
+            WHERE d."docTypeCode" IN ({ph})
+              AND d."xbrlFlag" = '1'
+              AND d."withdrawalStatus" = '0'
+              AND (d."docTypeCode" <> '130' OR d."parentDocID" IS NOT NULL)
+              AND NOT EXISTS (
+                  SELECT 1 FROM _unavailable_edinet_docs AS u WHERE u.doc_id = d."docID"
+              )
+              AND p.doc_id IS NULL
+            GROUP BY d."docID"
+            ORDER BY max(d."submitDateTime") DESC, d."docID"
+            LIMIT ?
+            """,
+            [*doc_types, cap],
+        ).fetchall()
+    finally:
+        conn.unregister("_fetched")
+    return [row[0] for row in rows]
 
 
 def _fetched_doc_ids(
@@ -771,6 +776,9 @@ def _ensure_xbrl_tables(conn: duckdb.DuckDBPyConnection) -> None:
     conn.execute(
         f"CREATE TABLE IF NOT EXISTS {XBRL_FILES_TABLE} "
         "(doc_id VARCHAR, sha256 VARCHAR, bytes BIGINT, fetched_at TIMESTAMP)"
+    )
+    conn.execute(
+        f"CREATE TABLE IF NOT EXISTS {XBRL_REOPENS_TABLE} (doc_id VARCHAR, reopened_at VARCHAR)"
     )
     cols = ", ".join(f"{f} VARCHAR" for f in affiliates.FIELDS if f != "row_seq")
     conn.execute(

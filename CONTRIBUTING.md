@@ -10,7 +10,9 @@
 
 財務データは、書類一覧で xbrlFlag=1 の有価証券報告書・訂正有価証券報告書・半期報告書を、書類取得 API（type=1 の XBRL）から書類ごとに取得します。インスタンスの値・context と、会社独自の項目の名前（ZIP 内の `_lab.xml`）を書かれたまま入れ、相対年度・連結/個別・項目名は dbt で付けます。取得済みの書類は `_source.xbrl_fetch_progress` に記録します。1 回の実行の書類数の上限は `EDINET_MAX_XBRL_DOCS_PER_RUN`（既定 1000）、取得をやめる時刻は `EDINET_FETCH_UNTIL`（`05:00` の形。夜間だけ取得するとき）、対象の書類の種類は `EDINET_XBRL_DOC_TYPES`（既定 `120,130,160`）で変えられます。EDINET が XBRL を配らなくなった過去の書類（2021 年の特定有価証券の有価証券報告書など約 1,600 件）だけは、以前に取った type=5 の CSV の行を使います（`stg_financial_facts.source` が `csv`）。CSV はもう取得していません。
 
-`EDINET_XBRL_DIR` にフォルダを渡すと（`scripts/build.sh` では既定でリポジトリの `.xbrl`）、取得した type=1 の ZIP をそのフォルダに `<doc_id>.zip` で置き、SHA-256 とバイト数を `_source.xbrl_files`（`main.raw_xbrl_files`）に記録します。`raw_xbrl_files.sha256` はアセットの列なので、ビルドの `fdl commit --assets` に同じフォルダを渡すと、リポジトリに無い ZIP だけが `assets/<sha256>` に上がります。fdl でのビルドでは、公開中のバージョンが既に持つ ZIP を取り込みの最初に手元から消します。ZIP を残す前に取得した書類は、未取得の書類を取り終えたあと、残りの上限の範囲で新しい提出日から順に取り直します。
+取得した ZIP はメモリ上で解析します。新規の ZIP アセットは作成しません。旧版で公開した ZIP の索引は `main.raw_xbrl_files` に残ります。取下げ・不開示通知に該当する書類とその子書類については、バージョンを作る前に原本索引と書類由来のファクトを作業カタログから除去し、削除を含む Parquet を新しいファイルに書き換えます。書類一覧のメタデータは訂正関係と取下げ・不開示の時刻を判定するために保持します。非開示が解除された書類は、一覧で XBRL を取得できる状態に戻っていれば改めて取得します。
+
+旧版の公開停止は、クリーンなバージョンへ各ブランチを進めた後、[FDL の撤回手順](https://fdl.queria.io/ja/reference/cli/#fdl-withdraw)に従います。対象のファイルや ZIP を読む旧版を計画に含め、残る共有ファイルと停止後の配信を確認します。新版の作成だけで旧版は撤回されません。
 
 標準の要素の名前は、金融庁が年 1 回公表する EDINET タクソノミから取ります。公表ページ（https://www.fsa.go.jp/search/）からまだ入れていない年版を見つけて `_source.taxonomy_labels` に入れるので、新しい年版の追加に手作業は要りません。直近 1 年の書類に名前の付かない要素があると、dbt のテスト（`stg_financial_facts_labels_present`）が失敗します。
 
@@ -22,9 +24,4 @@ FDL_TOKEN=... bash scripts/build.sh
 
 `scripts/build.sh` は公開中のバージョンを `fdl checkout` してから取り込み・ビルドし、`fdl commit` と `fdl push` で公開します。手元で実行するときは、queria.io で発行したトークンを `FDL_TOKEN` に渡します。GitHub Actions では OIDC で取得します。
 
-取り込みと dbt のビルドは、別々に実行して公開できます。ビルドやテストが失敗しても、先に公開した取り込みの分は残ります。取り込みだけのときも、公開する記述にモデルの SQL を載せるために `dbt compile` は実行します。
-
-```bash
-bash scripts/build.sh python main.py ingest   # 取り込みだけ（モデルは作り直さない）
-bash scripts/build.sh python main.py build    # 新しいタクソノミの取り込みと、dbt のビルドとテスト
-```
+取り込みを行う場合は、公開状態と公開テーブルを同じバージョンで更新するために dbt もビルドします。取り込み済みの入力で全モデルを作り直す場合は `bash scripts/build.sh python main.py build` を使います。

@@ -58,9 +58,3 @@ columns:
   - name: source_url
     title: 出典 URL
     description: 当該行の値が載っている EDINET 書類の閲覧ページ
-  - name: xbrl_sha256
-    title: XBRL ファイルの SHA-256
-    description: 取得した ZIP のハッシュ。ZIP を保存していない書類は NULL
-  - name: xbrl_fetched_at
-    title: XBRL ファイルの取得日時
-    description: Queria の取得処理が ZIP を取得した日時。ZIP を保存していない書類は NULL

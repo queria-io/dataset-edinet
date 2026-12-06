@@ -64,10 +64,6 @@ def financial_fixture():
     conn.execute("update stg_documents set submit_date = submit_datetime::date")
     conn.execute("create table stg_xbrl_facts (doc_id varchar, element_id varchar, value varchar)")
     conn.execute("insert into stg_xbrl_facts values ('S100OBG1', 'jpdei_cor:AccountingStandardsDEI', 'Japan GAAP')")
-    conn.execute("create table raw_xbrl_files (doc_id varchar, sha256 varchar, fetched_at timestamp)")
-    conn.execute("""
-        insert into raw_xbrl_files values ('S100Z566', repeat('a', 64), '2026-10-01 04:00:00')
-    """)
     conn.execute("create table financial_items as select * from read_csv(?)", [str(PROJECT / "seeds/financial_items.csv")])
     conn.execute("""
         create table stg_financial_facts_by_document as
@@ -85,14 +81,14 @@ def financial_fixture():
             ('jppfs_cor:Assets', 'CurrentYearInstant', 72000000000)
         ) as item(element_id, context_id, numeric_value)
     """)
-    create_model(conn, "stg_unavailable_financial_documents", "stg")
-    create_model(conn, "stg_annual_financials_by_document", "stg")
+    create_model(conn, "stg_unavailable_financial_documents", "mart")
+    create_model(conn, "stg_annual_financials_by_document", "mart")
     create_model(conn, "mart_company_financial_history", "mart")
     create_model(conn, "mart_company_financials", "mart")
 
     # 訂正有報は総資産を再掲せず、経常利益だけを訂正した。
     conn.execute("delete from stg_financial_facts_by_document where doc_id='S100Z566' and element_id='jppfs_cor:Assets'")
-    create_model(conn, "stg_annual_financials_by_document", "stg")
+    create_model(conn, "stg_annual_financials_by_document", "mart")
     create_model(conn, "mart_company_financial_history", "mart")
     create_model(conn, "mart_company_financials", "mart")
     return conn
@@ -135,11 +131,10 @@ def test_annual_financial_history_uses_the_filing_available_by_the_cutoff():
             """, [cutoff]).fetchone() == expected
 
         assert conn.execute("""
-            select source_url, xbrl_sha256, xbrl_fetched_at::varchar, total_assets, accounting_standard
+            select source_url, total_assets, accounting_standard
             from mart_company_financial_history where doc_id = 'S100Z566'
         """).fetchone() == (
-            "https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?S100Z566", "a" * 64,
-            "2026-10-01 04:00:00", None, "Japan GAAP",
+            "https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?S100Z566", None, "Japan GAAP",
         )
         assert conn.execute("""
             select struct_extract(unavailable_periods[1], 'starts_at')::varchar, source_url
@@ -201,7 +196,7 @@ def test_toyota_revenue_uses_consolidated_yen_not_segment_or_other_currency():
               ('S100Y8NY', '120', 'jpcrp030000-asr_E02144-000:TotalNetRevenuesIFRS', 'CurrentYearDuration', 'USD', 1),
               ('S100Y8NY', '120', 'jpigp_cor:AssetsIFRS', 'CurrentYearInstant', 'JPY', 105522331000000);
         """)
-        create_model(conn, "stg_annual_financials_by_document", "stg")
+        create_model(conn, "stg_annual_financials_by_document", "mart")
         create_model(conn, "mart_company_financials", "mart")
         assert conn.execute("""
             select revenue, revenue_growth from mart_company_financials where doc_id = 'S100Y8NY'
@@ -211,7 +206,7 @@ def test_toyota_revenue_uses_consolidated_yen_not_segment_or_other_currency():
             insert into stg_financial_facts_by_document values
               ('S100Y8NY', '120', 'jpigp_cor:RevenueIFRS', 'CurrentYearDuration', 'JPY', 123);
         """)
-        create_model(conn, "stg_annual_financials_by_document", "stg")
+        create_model(conn, "stg_annual_financials_by_document", "mart")
         assert conn.execute("""
             select revenue from stg_annual_financials_by_document where doc_id = 'S100Y8NY'
         """).fetchone() == (123,)
