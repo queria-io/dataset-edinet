@@ -30,5 +30,5 @@ select
     doc_id,
     original_doc_id,
     source_url
-from {{ ref('stg_company_financials_by_document') }} as f
+from {{ ref('int_company_financials_by_document') }} as f
 where not exists (select 1 from hidden as h where h.doc_id = f.doc_id)
