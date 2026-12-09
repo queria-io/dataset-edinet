@@ -6,11 +6,11 @@
 
 | 原典 | テーブル |
 | --- | --- |
-| 書類一覧 API（documents.json、Version 2） | `main.mart_documents` |
-| EDINETコードリスト（EdinetcodeDlInfo.csv） | `main.mart_companies` |
-| ファンドコードリスト（FundcodeDlInfo.csv） | `main.mart_funds` |
-| 書類取得 API（type=1 の XBRL） | `main.stg_financial_facts`・`main.mart_company_financials`・`main.mart_business_results`・`main.mart_human_capital`・`main.mart_company_profiles`・`main.mart_affiliated_entities` |
-| EDINET タクソノミ（金融庁） | `main.stg_financial_facts` の項目名 |
+| 書類一覧 API（documents.json、Version 2） | `filings.documents` |
+| EDINETコードリスト（EdinetcodeDlInfo.csv） | `filings.companies` |
+| ファンドコードリスト（FundcodeDlInfo.csv） | `filings.funds` |
+| 書類取得 API（type=1 の XBRL） | `filings.financial_facts`・`filings.company_financials`・`filings.business_results`・`filings.human_capital`・`filings.company_profiles`・`filings.affiliated_entities` |
+| EDINET タクソノミ（金融庁） | `filings.financial_facts` の項目名 |
 
 - [EDINET の利用規約](https://disclosure2.edinet-fsa.go.jp/)に従います
 - このサービスは、金融庁 EDINET の書類一覧 API・書類取得 API・EDINETコードリスト・ファンドコードリストを使用していますが、提供情報の最新性、正確性、完全性等が保証されたものではありません
@@ -19,23 +19,23 @@
 
 | テーブル | 内容 |
 | --- | --- |
-| `main.mart_documents` | 1 行が 1 書類。有価証券報告書・四半期報告書・半期報告書・臨時報告書・大量保有報告書・公開買付関連書類などのメタデータ |
-| `main.mart_document_history` | 1 行が 1 書類の 1 回の掲載。書類一覧に載った提出と、取下げ・書類情報の修正・不開示の操作の行をそのまま残したもの |
-| `main.mart_companies` | 1 行が 1 提出者。企業・組合・外国法人などの業種・市場区分・資本金・決算日・法人番号 |
-| `main.mart_funds` | 1 行が 1 ファンド。投資信託・ETF などの特定有価証券のファンド名・区分・発行者 |
-| `main.stg_financial_facts` | 1 行が 1 要素・1 コンテキスト。有価証券報告書・半期報告書の財務データの本体 |
-| `main.mart_company_financials` | 1 行が 1 社・1 決算期。有報の損益・貸借対照表・キャッシュ・フローの主要な項目と営業利益率・ROE などの指標を、会計基準をまたいで統一したもの |
-| `main.mart_company_financial_history` | 1 行が 1 書類。有報と訂正有報の財務の値を、EDINET で公表された日時とともに並べたもの。ある時点で公表済みだった値を引ける |
-| `main.mart_business_results` | 1 行が 1 書類・1 会計年度。有報の主要経営指標を会計基準をまたいで統一したもの |
-| `main.mart_human_capital` | 1 行が 1 書類。有報の従業員の状況・女性活躍と育児休業の指標・女性役員 |
-| `main.mart_affiliated_entities` | 1 行が 1 書類・1 関係会社。有報の関係会社の状況（親会社・連結子会社・持分法適用関連会社などの名称・住所・資本金・事業・議決権の所有割合・関係内容） |
-| `main.mart_company_profiles` | 1 行が 1 書類。有報の表紙（会社名・英訳名・本店の所在の場所・電話番号・最寄りの連絡場所）と連結子会社の数・研究開発費 |
+| `filings.documents` | 1 行が 1 書類。有価証券報告書・四半期報告書・半期報告書・臨時報告書・大量保有報告書・公開買付関連書類などのメタデータ |
+| `filings.document_history` | 1 行が 1 書類の 1 回の掲載。書類一覧に載った提出と、取下げ・書類情報の修正・不開示の操作の行をそのまま残したもの |
+| `filings.companies` | 1 行が 1 提出者。企業・組合・外国法人などの業種・市場区分・資本金・決算日・法人番号 |
+| `filings.funds` | 1 行が 1 ファンド。投資信託・ETF などの特定有価証券のファンド名・区分・発行者 |
+| `filings.financial_facts` | 1 行が 1 要素・1 コンテキスト。有価証券報告書・半期報告書の財務データの本体 |
+| `filings.company_financials` | 1 行が 1 社・1 決算期。有報の損益・貸借対照表・キャッシュ・フローの主要な項目と営業利益率・ROE などの指標を、会計基準をまたいで統一したもの |
+| `filings.company_financial_history` | 1 行が 1 書類。有報と訂正有報の財務の値を、EDINET で公表された日時とともに並べたもの。ある時点で公表済みだった値を引ける |
+| `filings.business_results` | 1 行が 1 書類・1 会計年度。有報の主要経営指標を会計基準をまたいで統一したもの |
+| `filings.human_capital` | 1 行が 1 書類。有報の従業員の状況・女性活躍と育児休業の指標・女性役員 |
+| `filings.affiliated_entities` | 1 行が 1 書類・1 関係会社。有報の関係会社の状況（親会社・連結子会社・持分法適用関連会社などの名称・住所・資本金・事業・議決権の所有割合・関係内容） |
+| `filings.company_profiles` | 1 行が 1 書類。有報の表紙（会社名・英訳名・本店の所在の場所・電話番号・最寄りの連絡場所）と連結子会社の数・研究開発費 |
 
 テーブルの結合:
 
-- `mart_documents` と `mart_companies` は `edinet_code`、ファンドの書類と `mart_funds` は `fund_code` で結合できます。ファンドの発行者（運用会社）は `edinet_code` で `mart_companies` と結合できます
-- 財務データのテーブルは `doc_id` で `mart_documents` と結合できます
-- `corporate_number`（提出者の法人番号）で houjin_bangou・gbizinfo と結合できます
+- `documents` と `companies` は `edinet_code`、ファンドの書類と `funds` は `fund_code` で結合できます。ファンドの発行者（運用会社）は `edinet_code` で `companies` と結合できます
+- 財務データのテーブルは `document_id` で `documents` と結合できます
+- `legal_entity_number`（提出者の法人番号）で houjin_bangou・gbizinfo と結合できます
 
 ## 使い方
 
@@ -44,7 +44,7 @@
 ```sql
 WITH latest AS (
   SELECT *
-  FROM edinet.main.mart_company_financials
+  FROM edinet.filings.company_financials
   QUALIFY row_number() OVER (PARTITION BY edinet_code ORDER BY period_end DESC) = 1
 )
 SELECT c.industry,
@@ -52,7 +52,7 @@ SELECT c.industry,
        median(l.operating_margin) AS median_operating_margin,
        median(l.roe) AS median_roe
 FROM latest AS l
-JOIN edinet.main.mart_companies AS c USING (edinet_code)
+JOIN edinet.filings.companies AS c USING (edinet_code)
 WHERE c.listing_status = '上場'
 GROUP BY c.industry
 ORDER BY median_roe DESC;
@@ -62,17 +62,17 @@ ORDER BY median_roe DESC;
 
 ```sql
 SELECT filer_name, fiscal_year, net_sales
-FROM edinet.main.mart_business_results
-WHERE sec_code IN ('27530', '79740') AND year_offset = 0
+FROM edinet.filings.business_results
+WHERE securities_code IN ('27530', '79740') AND year_offset = 0
 ORDER BY filer_name, fiscal_year;
 ```
 
 市区町村ごとに、本店のある上場会社を数える:
 
 ```sql
-SELECT h.lg_code, h.prefecture_name, h.city_name, count(*) AS companies
-FROM edinet.main.mart_companies AS c
-JOIN houjin_bangou.main.mart_houjin_bangou AS h USING (corporate_number)
+SELECT h.local_government_code, h.prefecture, h.city_and_county, count(*) AS companies
+FROM edinet.filings.companies AS c
+JOIN houjin_bangou.legal_entities.legal_entity_numbers AS h ON h.legal_entity_number = c.legal_entity_number
 WHERE c.listing_status = '上場'
 GROUP BY ALL
 ORDER BY companies DESC;
@@ -82,8 +82,8 @@ ORDER BY companies DESC;
 
 ```sql
 SELECT edinet_code, filer_name, period_end, numeric_value AS net_sales
-FROM edinet.main.stg_financial_facts
-WHERE doc_type_code = '120'
+FROM edinet.filings.financial_facts
+WHERE document_type_code = '120'
   AND element_id = 'jppfs_cor:NetSales'
   AND context_id = 'CurrentYearDuration'
 ORDER BY numeric_value DESC
@@ -95,15 +95,15 @@ LIMIT 20;
 ```sql
 WITH latest AS (
   SELECT *
-  FROM edinet.main.mart_human_capital
-  QUALIFY row_number() OVER (PARTITION BY edinet_code ORDER BY period_end DESC, doc_id DESC) = 1
+  FROM edinet.filings.human_capital
+  QUALIFY row_number() OVER (PARTITION BY edinet_code ORDER BY period_end DESC, document_id DESC) = 1
 )
 SELECT c.industry,
        count(*) AS companies,
        median(l.average_annual_salary) AS median_salary,
        median(l.female_to_male_wage_ratio) AS median_wage_ratio
 FROM latest AS l
-JOIN edinet.main.mart_companies AS c USING (edinet_code)
+JOIN edinet.filings.companies AS c USING (edinet_code)
 GROUP BY c.industry
 ORDER BY median_salary DESC;
 ```
@@ -112,15 +112,15 @@ ORDER BY median_salary DESC;
 
 ```sql
 WITH latest AS (
-  SELECT doc_id
-  FROM edinet.main.mart_documents
-  WHERE sec_code = '72030' AND doc_type_code = '120' AND NOT is_withdrawn
+  SELECT document_id
+  FROM edinet.filings.documents
+  WHERE securities_code = '72030' AND document_type_code = '120' AND NOT is_withdrawn
   ORDER BY submit_date DESC
   LIMIT 1
 )
 SELECT name, address, capital_amount, capital_unit, business, voting_rights_ratio
-FROM edinet.main.mart_affiliated_entities
-JOIN latest USING (doc_id)
+FROM edinet.filings.affiliated_entities
+JOIN latest USING (document_id)
 WHERE category_group = '連結子会社'
 ORDER BY voting_rights_ratio DESC;
 ```
@@ -129,7 +129,7 @@ ORDER BY voting_rights_ratio DESC;
 
 ```sql
 SELECT edinet_code, company_name, head_office_address, submit_date
-FROM edinet.main.mart_company_profiles
+FROM edinet.filings.company_profiles
 WHERE head_office_phone_digits = '0364358440'
 ORDER BY submit_date DESC;
 ```
@@ -139,8 +139,8 @@ ORDER BY submit_date DESC;
 ```sql
 WITH history AS (
   -- 各書類が公表された時点で最新の決算期の行だけを残す（過去の決算期を後から訂正した行を外す）
-  SELECT *, left(sec_code, 4) AS code
-  FROM edinet.main.mart_company_financial_history
+  SELECT *, left(securities_code, 4) AS code
+  FROM edinet.filings.company_financial_history
   QUALIFY period_end = max(period_end) OVER (PARTITION BY edinet_code ORDER BY disclosed_at)
 )
 SELECT f.*, h.period_end, h.revenue, h.operating_income, h.net_income, h.roe, h.disclosed_at
@@ -151,7 +151,7 @@ ASOF LEFT JOIN history AS h
 
 ## 収録範囲の注意
 
-- 財務データは有価証券報告書と半期報告書が対象です（`stg_financial_facts` の `doc_type_code` が 120 / 160）。`mart_business_results`・`mart_human_capital`・`mart_company_profiles` は有価証券報告書だけから作っています。四半期報告書（2024 年 3 月で廃止）は対象外です
+- 財務データは有価証券報告書と半期報告書が対象です（`financial_facts` の `document_type_code` が 120 / 160）。`business_results`・`human_capital`・`company_profiles` は有価証券報告書だけから作っています。四半期報告書（2024 年 3 月で廃止）は対象外です
 - 提出時点の本体だけで、訂正報告書による訂正は反映していません。過去の書類は新しい提出日から順に取り込んでいる途中で、全期間はまだそろっていません
 - 書類の本文（PDF）や添付書類は含みません
 - EDINET の閲覧可能期間は書類の種類ごとに最長 10 年（縦覧期間と延長期間）で、それを過ぎた書類は取得できません
@@ -159,17 +159,17 @@ ASOF LEFT JOIN history AS h
 
 ## 財務データの注意
 
-- `stg_financial_facts` は原典に忠実な縦持ちで、財務諸表（jppfs）・企業情報（jpcrp）・主要経営指標（jpcrp の Summary 系）をすべて収録しています。会社をまたいで比べるときは要素 ID（`element_id`、XBRL の標準タクソノミ。`jppfs_cor:NetSales` など）を使ってください
+- `financial_facts` は原典に忠実な縦持ちで、財務諸表（jppfs）・企業情報（jpcrp）・主要経営指標（jpcrp の Summary 系）をすべて収録しています。会社をまたいで比べるときは要素 ID（`element_id`、XBRL の標準タクソノミ。`jppfs_cor:NetSales` など）を使ってください
 - `context_id` は期間・連結区分・セグメントを表します。個別は `_NonConsolidatedMember` が付き、年度は `CurrentYear`・`PriorNYear` で分かれます
 - 半期報告書の値は中間期のものですが、`period_end` は中間期末ではなく事業年度末です。年度の値と混ぜないでください
-- `mart_business_results` は、連結の値があれば連結、無ければ個別の値です。IFRS 採用企業の値（RevenueIFRS など）は JP GAAP の列に統合しています。1 書類あたり当期から四期前までの最大 5 会計年度分の行があるので、同じ会計年度が複数の書類に出てきます。各年の有報の当期の値だけを使うときは `year_offset = 0` で絞ってください
-- `mart_affiliated_entities` は XBRL 本体（type=1）の「関係会社の状況」の表を列の見出しで読んで作っています。有報に載っている関係会社だけで、大きな会社は主要な関係会社だけを載せています（「上記以外の連結子会社数は 208 社」など）。名称に法人番号は付いていません。投資信託・投資法人の有報には関係会社の状況が無いので含みません。過去の書類は新しい提出日から順に取り込んでいる途中です
-- `mart_company_profiles` の表紙の値は提出日時点の記載のままです。電話番号の数字列（`head_office_phone_digits`）は、市外局番の無い記載（「東京(3352)1439」）や番号が 2 つある記載では NULL です。代表者・事務連絡者の氏名は含みません
+- `business_results` は、連結の値があれば連結、無ければ個別の値です。IFRS 採用企業の値（RevenueIFRS など）は JP GAAP の列に統合しています。1 書類あたり当期から四期前までの最大 5 会計年度分の行があるので、同じ会計年度が複数の書類に出てきます。各年の有報の当期の値だけを使うときは `year_offset = 0` で絞ってください
+- `affiliated_entities` は XBRL 本体（type=1）の「関係会社の状況」の表を列の見出しで読んで作っています。有報に載っている関係会社だけで、大きな会社は主要な関係会社だけを載せています（「上記以外の連結子会社数は 208 社」など）。名称に法人番号は付いていません。投資信託・投資法人の有報には関係会社の状況が無いので含みません。過去の書類は新しい提出日から順に取り込んでいる途中です
+- `company_profiles` の表紙の値は提出日時点の記載のままです。電話番号の数字列（`head_office_phone_digits`）は、市外局番の無い記載（「東京(3352)1439」）や番号が 2 つある記載では NULL です。代表者・事務連絡者の氏名は含みません
 - 1 株当たり純資産は、IFRS 採用企業では 1 株当たり親会社所有者帰属持分です。外貨建て（USD）で開示された値は含みません。自己資本比率は 0〜1 の比率で、債務超過なら負の値です
 
 ## 企業の財務指標の注意
 
-- `mart_company_financials` の値は、各決算期の有報の財務諸表の本体から取っています。売上高だけは業種ごとに要素が違う（営業収益・経常収益など）ので、「主要な経営指標等の推移」の値を使っています。どの要素を何の列にしたかは `seeds/financial_items.csv` にあります
+- `company_financials` の値は、各決算期の有報の財務諸表の本体から取っています。売上高だけは業種ごとに要素が違う（営業収益・経常収益など）ので、「主要な経営指標等の推移」の値を使っています。どの要素を何の列にしたかは `seeds/financial_items.csv` にあります
 - 書類の会計基準の要素だけを使います。IFRS へ移った年の有報に載っている日本基準の値は使いません。経常利益は日本基準だけの項目で、IFRS・米国基準の会社は NULL です
 - 会社独自の要素で開示された値は、売上高と営業利益の「主要な経営指標等の推移」の値（トヨタ自動車の営業収益など）だけを使います。それ以外の列と、米国基準の会社の財務諸表の本体の値（売上原価・販管費・負債など）は NULL です。米国基準の会社の営業利益は、主要な経営指標に営業利益を載せている会社だけ値があります
 - IFRS の会社の 2018 年度以前の有報は、連結財務諸表の本体に XBRL の要素が付いていません。売上原価・販管費・流動資産・負債・純資産・設備投資・減価償却費は NULL で、売上高・営業利益・当期純利益・総資産・自己資本・キャッシュ・フローは主要な経営指標の値です（営業利益は主要な経営指標に載せた会社だけ）
@@ -178,7 +178,7 @@ ASOF LEFT JOIN history AS h
 
 ## 従業員・女性活躍の指標の注意
 
-- 値はその有報の当期分だけです。年をまたぐ推移は各年の有報の行を並べて確認してください。`fiscal_year` は `period_end` の年で、`mart_business_results` の `year_offset = 0` の行と同じ数え方です
+- 値はその有報の当期分だけです。年をまたぐ推移は各年の有報の行を並べて確認してください。`fiscal_year` は `period_end` の年で、`business_results` の `year_offset = 0` の行と同じ数え方です
 - 女性活躍・育児休業の指標は 2024 年以降に提出された有報から数値で取れます。2023 年提出分は本文の文章にしか無く、このテーブルでは空です。平均年齢・平均勤続年数・平均年間給与と女性役員は 2019 年提出分からです
 - 平均年間給与は提出会社の値で、賞与と基準外賃金を含みます
 - 男性の育児休業取得率は、前年度以前に生まれた子の分も数えるため 1 を超えることがあります。算出の根拠（育児・介護休業法施行規則 71 条の 4 第 1 号・第 2 号、女性活躍推進法）が違う値どうしは定義が違います（`male_childcare_leave_rate_basis`）

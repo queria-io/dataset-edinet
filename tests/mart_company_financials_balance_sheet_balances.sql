@@ -11,6 +11,6 @@ select
     total_assets,
     total_liabilities,
     net_assets,
-    doc_id
+    document_id
 from {{ ref('mart_company_financials') }}
 where abs(total_assets - total_liabilities - net_assets) > greatest(abs(total_assets) * 0.001, 1000000)

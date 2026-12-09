@@ -14,7 +14,7 @@ with items as (
 ordered as (
     select
         *,
-        lead(doc_id) over (partition by edinet_code order by period_end) as next_doc_id,
+        lead(document_id) over (partition by edinet_code order by period_end) as next_document_id,
         lead(period_start) over (partition by edinet_code order by period_end) as next_period_start,
         lead(is_consolidated) over (partition by edinet_code order by period_end) as next_is_consolidated,
         lead(accounting_standard) over (partition by edinet_code order by period_end) as next_accounting_standard
@@ -23,13 +23,13 @@ ordered as (
 
 prior_values as (
     select
-        f.doc_id,
+        f.document_id,
         f.context_id not like '%NonConsolidatedMember' as is_consolidated,
         i.accounting_standard,
         arg_min(f.numeric_value, i.priority) as prior_value
     from {{ ref('mart_financial_facts') }} as f
     join items as i using (element_id)
-    where f.doc_type_code = '120'
+    where f.document_type_code = '120'
         and f.unit_id = 'JPY'
         and f.context_id in ('Prior1YearDuration', 'Prior1YearDuration_NonConsolidatedMember')
         and f.numeric_value is not null
@@ -42,11 +42,11 @@ pairs as (
         o.filer_name,
         o.period_end,
         o.net_income,
-        o.next_doc_id,
+        o.next_document_id,
         p.prior_value
     from ordered as o
     join prior_values as p
-        on p.doc_id = o.next_doc_id
+        on p.document_id = o.next_document_id
         and p.is_consolidated = o.is_consolidated
         and p.accounting_standard = o.accounting_standard
     -- 翌年の有報が抜けている会社は、2 年先の有報の前期の値と比べないよう、期間が続く組だけを比べる

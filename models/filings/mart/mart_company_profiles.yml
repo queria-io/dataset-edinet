@@ -1,0 +1,11 @@
+version: 2
+
+models:
+  - name: mart_company_profiles
+    data_tests:
+      - unique:
+          arguments:
+            column_name: document_id
+      - not_null:
+          arguments:
+            column_name: document_id

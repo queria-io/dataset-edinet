@@ -60,7 +60,7 @@ FUND_FIELDS = [
     "security_type",  # 特定有価証券区分名（内国投資信託受益証券 等）
     "specified_period_1",  # 特定期1（決算期の月日テキスト）
     "specified_period_2",  # 特定期2（月日テキスト。多くが空）
-    "edinet_code",  # ＥＤＩＮＥＴコード（発行者＝運用会社。mart_companies と結合）
+    "edinet_code",  # ＥＤＩＮＥＴコード（発行者＝運用会社。companies と結合）
     "issuer_name",  # 発行者名
 ]
 
