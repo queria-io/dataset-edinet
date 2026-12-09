@@ -1,19 +1,30 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: EDINET 企業の財務指標（決算期ごと）
-description: |-
-  有価証券報告書の損益計算書・貸借対照表・キャッシュ・フロー計算書の主要な項目と、営業利益率・ROE などの指標を、1 社 1 決算期 1 行にまとめたものです。日本基準・IFRS・米国基準の値を同じ列に統一しています。
+title:
+  ja: EDINET 企業の財務指標（決算期ごと）
+  en: EDINET company financial indicators by fiscal period
+description:
+  ja: |-
+    有価証券報告書の損益計算書・貸借対照表・キャッシュ・フロー計算書の主要な項目と、営業利益率・ROE などの指標を、1 社 1 決算期 1 行にまとめたテーブルです。日本基準・IFRS・米国基準の値を同じ列に統一しています。
 
-  - 連結財務諸表のある会社は連結、無い会社は個別の値です（`is_consolidated`）
-  - 各決算期の有報に載った当期の値です。同じ決算期に有報が複数あるときは、最後に提出した書類の値です。訂正有報による訂正は反映していません。訂正の前後は `company_financial_history` にあります
-  - 金額の単位は円です。外貨建てで開示された値は含みません
-  - IFRS の会社の 2018 年度以前は、連結財務諸表の本体に XBRL の要素が無いため、売上原価・負債などが NULL です。売上高と営業利益は、主要な経営指標に載っていればその値です
-  - どの XBRL の要素を何の列にしたかは、リポジトリの `seeds/financial_items.csv` にあります
+    - 連結財務諸表のある会社は連結、無い会社は個別の値です（`is_consolidated`）
+    - 各決算期の有報に載った当期の値です。同じ決算期に有報が複数あるときは、最後に提出した書類の値です。訂正有報による訂正は反映していません。訂正の前後は `company_financial_history` にあります
+    - 金額の単位は円です。外貨建てで開示された値は含みません
+    - IFRS の会社の 2018 年度以前は、連結財務諸表の本体に XBRL の要素が無いため、売上原価・負債などが NULL です。売上高と営業利益は、主要な経営指標に載っていればその値です
+    - どの XBRL の要素をどの列にしたかは、リポジトリの `seeds/financial_items.csv` にあります
+  en: |-
+    Key items from the income statement, balance sheet, and cash flow statement of annual securities reports, plus indicators such as operating margin and ROE, with one row per company per fiscal period. Values under Japanese GAAP, IFRS, and US GAAP are standardized into the same columns.
+
+    - Consolidated values are used for companies that prepare consolidated financial statements, and non-consolidated values otherwise (see `is_consolidated`).
+    - Values are the current-period values in each fiscal period's annual report. When there are several reports for the same fiscal period, the value comes from the last one submitted. Amendments made by amended reports are not reflected. Values before and after amendments are in `company_financial_history`.
+    - Amounts are in yen. Values disclosed in foreign currencies are not included.
+    - For IFRS companies up to fiscal year 2018, the main consolidated financial statements have no XBRL elements, so cost of sales, liabilities, and similar columns are NULL. Revenue and operating income are filled when they appear in the key management indicators.
+    - The mapping from XBRL elements to columns is in `seeds/financial_items.csv` in the repository.
 primary_key: [edinet_code, period_end]
 sources: [disclosure2]
 columns:
   - name: edinet_code
     title: 提出者EDINETコード
-    description: companies と結合でき、業種や上場区分を引ける
+    description: companies と結合でき、業種や上場区分を取得できる
   - name: securities_code
     title: 提出者証券コード
   - name: legal_entity_number

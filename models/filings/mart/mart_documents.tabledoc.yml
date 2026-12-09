@@ -1,9 +1,16 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: EDINET 書類一覧
-description: |-
-  EDINET に提出された書類（有価証券報告書・四半期報告書・大量保有報告書など）のメタデータです。1 行が 1 書類で、提出者の法人番号を持ちます。
+title:
+  ja: EDINET 書類一覧
+  en: EDINET document list
+description:
+  ja: |-
+    EDINET に提出された書類（有価証券報告書・四半期報告書・大量保有報告書など）のメタデータです。1 行が 1 書類で、提出者の法人番号の列があります。
 
-  - 取下げ・書類情報の修正・不開示があった書類は、最後の操作の後の状態です。提出と各回の操作の行は `document_history` にあります
+    - 取下げ・書類情報の修正・不開示があった書類は、最後の操作の後の状態です。提出と各回の操作の行は `document_history` にあります
+  en: |-
+    Metadata of documents submitted to EDINET, such as annual securities reports, quarterly reports, and large shareholding reports. Each row is one document and includes the filer's corporate number.
+
+    - For documents that were withdrawn, had their information corrected, or became non-disclosed, the row shows the state after the last operation. The rows for the submission and for each operation are in `document_history`.
 primary_key: [document_id]
 sources: [disclosure2]
 columns:

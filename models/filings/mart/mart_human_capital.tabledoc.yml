@@ -1,10 +1,18 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: EDINET 従業員・女性活躍の指標
-description: |-
-  有価証券報告書の従業員の状況、女性活躍・育児休業の指標、女性役員を、1 書類 1 行にまとめたものです。
+title:
+  ja: EDINET 従業員・女性活躍の指標
+  en: EDINET employee and women's participation indicators
+description:
+  ja: |-
+    有価証券報告書の従業員の状況、女性活躍・育児休業の指標、女性役員を、1 書類 1 行にまとめたテーブルです。
 
-  - 値はその有報の当期分だけです。推移は各年の有報の行を並べて確認してください
-  - 女性活躍・育児休業の指標は 2024 年以降に提出された有報からです
+    - 値はその有報の当期分だけです。推移は各年の有報の行を並べて確認してください
+    - 女性活躍・育児休業の指標は、2024 年以降に提出された有報にあります
+  en: |-
+    Employee statistics, women's participation and childcare leave indicators, and female officers from annual securities reports, one row per document.
+
+    - Values are for the current period of that report only. To see trends, compare the rows of each year's report.
+    - Women's participation and childcare leave indicators are available only in reports submitted in 2024 or later.
 sources: [disclosure2]
 columns:
   - name: document_id
@@ -12,7 +20,7 @@ columns:
     description: documents / financial_facts と結合できる
   - name: edinet_code
     title: 提出者EDINETコード
-    description: companies と結合でき、業種や所在地を引ける
+    description: companies と結合でき、業種や所在地を取得できる
   - name: securities_code
     title: 提出者証券コード
   - name: legal_entity_number

@@ -1,7 +1,12 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: EDINET ファンドマスタ
-description: |-
-  EDINET のファンドのマスタ（ファンドコードリスト）です。1 行が 1 ファンドで、投資信託・ETF などのファンド名・区分・発行者を持ちます。
+title:
+  ja: EDINET ファンドマスタ
+  en: EDINET fund master
+description:
+  ja: |-
+    EDINET のファンドのマスタ（ファンドコードリスト）です。1 行が 1 ファンドで、投資信託・ETF などのファンド名・区分・発行者の列があります。
+  en: |-
+    The master list of EDINET funds (Fund Code List). Each row is one fund such as an investment trust or ETF, with its name, security type, and issuer.
 sources: [disclosure2]
 columns:
   - name: fund_code

@@ -1,10 +1,18 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: EDINET 書類一覧の履歴
-description: |-
-  EDINET の書類一覧に載った行を、書類の提出と、その後の取下げ・書類情報の修正・不開示の操作ごとに残したものです。1 行が 1 書類の 1 回の掲載です。
+title:
+  ja: EDINET 書類一覧の履歴
+  en: EDINET document list history
+description:
+  ja: |-
+    EDINET の書類一覧に載った行を、書類の提出と、その後の取下げ・書類情報の修正・不開示の操作ごとに残したテーブルです。1 行が 1 書類の 1 回の掲載です。
 
-  - 提出の行は `operated_at` が NULL、操作の行は操作の日時です
-  - 書類ごとの今の状態は `documents` を使います
+    - 提出の行は `operated_at` が NULL、操作の行は操作の日時が入ります
+    - 書類ごとの現在の状態は `documents` で確認してください
+  en: |-
+    Rows that appeared in the EDINET document list, kept for each submission and for each later operation (withdrawal, correction of document information, or non-disclosure). Each row is one listing of one document.
+
+    - For a submission row, `operated_at` is NULL. For an operation row, it holds the date and time of the operation.
+    - Use `documents` for the current state of each document.
 sources: [disclosure2]
 columns:
   - name: document_id

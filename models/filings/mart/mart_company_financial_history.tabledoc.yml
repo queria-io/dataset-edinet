@@ -1,18 +1,28 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: EDINET 企業の財務指標の訂正履歴
-description: |-
-  有価証券報告書と訂正有価証券報告書の財務の値を、1 書類 1 行で、EDINET で公表された日時とともに並べたものです。列の意味と値の引き方は `company_financials` と同じです。
+title:
+  ja: EDINET 企業の財務指標の訂正履歴
+  en: EDINET company financial indicators with amendment history
+description:
+  ja: |-
+    有価証券報告書と訂正有価証券報告書の財務の値を、1 書類 1 行で、EDINET で公表された日時とともに並べたテーブルです。列の意味と値の取り方は `company_financials` と同じです。
 
-  - ある時刻に公表済みだった値は、`disclosed_at` がその時刻以前の行のうち最後の行です。手元の日付付きのデータと `ASOF JOIN` でつなぐと、その時点ではまだ公表されていなかった値（後の訂正など）を混ぜずに済みます
-  - 同じ決算期の行が複数あるときは、後の行が前の行を訂正したものです（`superseded_at`）
-  - 取下げられた書類と、今不開示の書類は含みません
-  - 訂正有報は、XBRL を取得した書類だけです
+    - ある時刻に公表済みだった値は、`disclosed_at` がその時刻以前の行のうち最後の行です。手元の日付付きのデータと `ASOF JOIN` で結合すると、その時点ではまだ公表されていなかった値（後の訂正など）が混ざりません
+    - 同じ決算期の行が複数あるときは、後の行が前の行を訂正したものです（`superseded_at`）
+    - 取下げられた書類と、現在不開示の書類は含みません
+    - 訂正有報は、XBRL を取得した書類だけです
+  en: |-
+    Financial values from annual securities reports and amended annual securities reports, one row per document, together with the date and time each was published on EDINET. Columns and how values are derived are the same as in `company_financials`.
+
+    - To get the values that were public at a given time, take the last row whose `disclosed_at` is at or before that time. Joining with your own dated data using `ASOF JOIN` avoids mixing in values that had not yet been published at that time, such as later amendments.
+    - When there are several rows for the same fiscal period, a later row amends an earlier one (see `superseded_at`).
+    - Withdrawn documents and documents currently not disclosed are excluded.
+    - Amended reports are included only when their XBRL was retrieved.
 primary_key: [document_id]
 sources: [disclosure2]
 columns:
   - name: edinet_code
     title: 提出者EDINETコード
-    description: companies と結合でき、業種や上場区分を引ける
+    description: companies と結合でき、業種や上場区分を取得できる
   - name: securities_code
     title: 提出者証券コード
   - name: legal_entity_number
@@ -30,7 +40,7 @@ columns:
     title: 当期会計期間（至）
   - name: disclosed_at
     title: 公表日時
-    description: 書類が EDINET で公表された日時（提出日時、日本時間）。ある時刻に知り得た値は、この列がその時刻以前の行から選ぶ
+    description: 書類が EDINET で公表された日時（提出日時、日本時間）。ある時刻に公表済みだった値は、この列がその時刻以前の行から選ぶ
   - name: superseded_at
     title: 訂正された日時
     description: 同じ会社・同じ決算期の次の書類（訂正有報など）が公表された日時。最新の書類は NULL
@@ -63,7 +73,7 @@ columns:
     title: 税引前当期純利益
   - name: net_income
     title: 親会社株主に帰属する当期純利益
-    description: 個別の値の会社は当期純利益（IFRS は当期利益）。IFRS・米国基準は親会社の所有者に帰属する当期利益
+    description: 個別の値の会社は当期純利益（IFRS は当期利益）。IFRS・米国基準は親会社の所有者に帰属する当期利益を使う
   - name: total_assets
     title: 総資産
   - name: current_assets
