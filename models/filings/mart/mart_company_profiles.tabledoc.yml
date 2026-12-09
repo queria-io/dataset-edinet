@@ -1,11 +1,20 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: EDINET 有報の表紙と会社の概要
-description: |-
-  有価証券報告書の表紙に書かれた会社名・英訳名・本店の所在の場所・電話番号・最寄りの連絡場所と、連結子会社の数・研究開発費を、1 書類 1 行にまとめたものです。
+title:
+  ja: EDINET 有報の表紙と会社の概要
+  en: EDINET annual report cover and company overview
+description:
+  ja: |-
+    有価証券報告書の表紙に書かれた会社名・英訳名・本店の所在地・電話番号・最寄りの連絡場所と、連結子会社の数・研究開発費を、1 書類 1 行にまとめたテーブルです。
 
-  - 表紙は有報の提出日時点の記載です。本店の移転や電話番号の変更は、各年の有報の行を並べて確認してください
-  - 電話番号は記載のままの列と、数字だけにした列（`head_office_phone_digits`）があります
-  - 代表者・事務連絡者の氏名は含みません
+    - 表紙は有報の提出日時点の記載です。本店の移転や電話番号の変更は、各年の有報の行を並べて確認してください
+    - 電話番号は、記載のままの列と、数字だけにした列（`head_office_phone_digits`）があります
+    - 代表者・事務連絡者の氏名は含みません
+  en: |-
+    The company name, English name, head office address, telephone number, and nearest contact location written on the cover of each annual securities report, together with the number of consolidated subsidiaries and R&D expenses. One row per document.
+
+    - The cover reflects the state at the time of filing. To track head office relocations or phone number changes, compare the rows of each year's report.
+    - Telephone numbers are provided both as written and as digits only (`head_office_phone_digits`).
+    - Names of the representative and the administrative contact are not included.
 sources: [disclosure2]
 columns:
   - name: document_id
@@ -13,7 +22,7 @@ columns:
     description: documents / financial_facts と結合できる
   - name: edinet_code
     title: 提出者EDINETコード
-    description: companies と結合でき、業種を引ける
+    description: companies と結合でき、業種を取得できる
   - name: securities_code
     title: 提出者証券コード
   - name: legal_entity_number

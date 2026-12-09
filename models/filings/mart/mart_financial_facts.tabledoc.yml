@@ -1,17 +1,25 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: EDINET 財務ファクト（有報・半期報告書・生データ）
-description: |-
-  有価証券報告書と半期報告書の財務データを、XBRL の要素 ID × コンテキストの縦持ちで持つものです。1 行が 1 要素・1 コンテキストです。
+title:
+  ja: EDINET 財務ファクト（有報・半期報告書、要素単位）
+  en: EDINET financial facts (annual and semiannual reports, one row per element)
+description:
+  ja: |-
+    有価証券報告書と半期報告書の財務データを、XBRL の要素 ID とコンテキストの組ごとに 1 行で持つテーブルです。1 行が 1 要素・1 コンテキストです。
 
-  - 元は提出された XBRL（書類取得 API type=1）です。項目名は金融庁のタクソノミの、書類と同じ年版のラベルです。EDINET が XBRL を配らなくなった過去の一部の書類だけ、以前に取った EDINET の変換 CSV（type=5）の行です。`source` で分けられます
+    - 元データは、提出された XBRL（書類取得 API の type=1）です。項目名は、書類と同じ年のバージョンの金融庁タクソノミのラベルです。EDINET が XBRL を配布しなくなった過去の一部の書類だけは、以前に取得した EDINET の変換 CSV（type=5）の行です。`source` 列で区別できます
+    - `document_type_code` で書類の種類を区別します（120=有価証券報告書、130=訂正有価証券報告書、160=半期報告書）
+    - 訂正有報の行は、訂正後の書類の値です。元の有報の行も、訂正後に残ります
+  en: |-
+    Financial data from annual securities reports and semiannual reports, stored in long format. Each row is one XBRL element in one context.
 
-  - `document_type_code` で書類の種類を分けます（120=有価証券報告書、130=訂正有価証券報告書、160=半期報告書）
-  - 訂正有報の行は、訂正後の書類の値です。元の有報の行は訂正後も残ります
+    - The source is the submitted XBRL (Document Acquisition API, type=1). Item names are labels from the Financial Services Agency taxonomy of the same year as the document. For some older documents for which EDINET no longer distributes XBRL, the rows come from EDINET's converted CSV (type=5) retrieved earlier. Use the `source` column to tell them apart.
+    - Use `document_type_code` to distinguish document types (120 = annual securities report, 130 = amended annual securities report, 160 = semiannual report).
+    - Rows of an amended annual report hold the values of the amended document. The rows of the original report remain after the amendment.
 sources: [disclosure2]
 columns:
   - name: document_id
     title: 書類管理番号
-    description: documents / stg_documents と結合できる
+    description: documents と結合できる
   - name: edinet_code
     title: 提出者EDINETコード
   - name: securities_code
@@ -34,7 +42,7 @@ columns:
     title: 提出書類概要
   - name: element_id
     title: 要素ID
-    description: XBRL 標準タクソノミの要素ID（例 jppfs_cor:NetSales）。横断比較の鍵
+    description: XBRL 標準タクソノミの要素ID（例 jppfs_cor:NetSales）。会社間の比較に使う
   - name: item_name
     title: 項目名
     description: 要素の日本語ラベル。標準の要素は金融庁のタクソノミ、会社独自の要素は提出書類のラベルから取る
@@ -81,4 +89,4 @@ columns:
     description: XBRL インスタンス（または CSV）の中の並び順
   - name: source
     title: 元データ
-    description: xbrl=提出された XBRL（type=1）/ csv=EDINET が変換した CSV（type=5）。XBRL を取れない過去の書類だけ csv
+    description: xbrl=提出された XBRL（type=1）、csv=EDINET が変換した CSV（type=5）。XBRL を取得できない過去の書類だけが csv

@@ -1,7 +1,12 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: EDINET 企業マスタ
-description: |-
-  EDINET の提出者のマスタ（EDINETコードリスト）です。1 行が 1 提出者で、業種・市場区分・資本金・決算日・法人番号を持ちます。
+title:
+  ja: EDINET 企業マスタ
+  en: EDINET filer master
+description:
+  ja: |-
+    EDINET の提出者のマスタ（EDINETコードリスト）です。1 行が 1 提出者で、業種・市場区分・資本金・決算日・法人番号の列があります。
+  en: |-
+    The master list of EDINET filers (EDINET Code List). Each row is one filer, with its industry, listing status, capital, fiscal year end, and corporate number.
 sources: [disclosure2]
 columns:
   - name: edinet_code

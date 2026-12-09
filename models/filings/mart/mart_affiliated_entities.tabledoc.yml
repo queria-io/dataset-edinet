@@ -1,11 +1,20 @@
 $schema: https://tabledoc.queria.io/schemas/table/v1.json
-title: EDINET 関係会社の状況
-description: |-
-  有価証券報告書の「関係会社の状況」の表を、1 社 1 行にまとめたものです。親会社・連結子会社・持分法適用関連会社・その他の関係会社の名称・住所・資本金・主要な事業の内容・議決権の所有割合・関係内容を持ちます。
+title:
+  ja: EDINET 関係会社の状況
+  en: EDINET status of affiliated entities
+description:
+  ja: |-
+    有価証券報告書の「関係会社の状況」の表を、1 社 1 行にまとめたテーブルです。親会社・連結子会社・持分法適用関連会社・その他の関係会社の名称・住所・資本金・主要な事業の内容・議決権の所有割合・関係内容の列があります。
 
-  - 有報に載っている会社だけです。大きな会社は主要な関係会社だけを載せていて、全子会社の一覧ではありません
-  - 名称は有報の記載のままで、法人番号は付いていません
-  - 値はその有報の提出日時点の記載です。推移は各年の有報の行を並べて確認してください
+    - 有報に載っている会社だけです。大きな会社は主要な関係会社だけを載せていて、全子会社の一覧ではありません
+    - 名称は有報の記載のままで、法人番号は付いていません
+    - 値はその有報の提出日時点の記載です。推移は各年の有報の行を並べて確認してください
+  en: |-
+    The "Status of Affiliated Entities" table in annual securities reports, one row per entity. Covers parent companies, consolidated subsidiaries, equity-method affiliates, and other related companies, with name, address, capital, main business, voting rights ratio, and relationship.
+
+    - Only entities listed in the report are included. Large companies list only their principal affiliates, so this is not a list of all subsidiaries.
+    - Names are as written in the report and have no corporate number.
+    - Values reflect the report at the time of filing. To see changes over time, compare the rows of each year's report.
 sources: [disclosure2]
 columns:
   - name: document_id
