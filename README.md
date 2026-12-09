@@ -70,9 +70,9 @@ ORDER BY filer_name, fiscal_year;
 市区町村ごとに、本店のある上場会社を数える:
 
 ```sql
-SELECT h.lg_code, h.prefecture_name, h.city_name, count(*) AS companies
+SELECT h.local_government_code, h.prefecture, h.city_and_county, count(*) AS companies
 FROM edinet.filings.companies AS c
-JOIN houjin_bangou.main.mart_houjin_bangou AS h ON h.corporate_number = c.legal_entity_number
+JOIN houjin_bangou.legal_entities.legal_entity_numbers AS h ON h.legal_entity_number = c.legal_entity_number
 WHERE c.listing_status = '上場'
 GROUP BY ALL
 ORDER BY companies DESC;
