@@ -1,10 +1,17 @@
 $schema: https://tabledoc.queria.io/schemas/dataset/v1.json
 name: edinet
-title: EDINET 開示データ
-description: |-
-  金融庁 EDINET の開示書類の一覧、提出者とファンドのマスタ、有価証券報告書・半期報告書の財務データと主要経営指標、有報の従業員・女性活躍の指標、表紙の本店所在地・電話番号、関係会社の状況です。提出者の法人番号で houjin_bangou・gbizinfo と結合できます。
+title:
+  ja: EDINET 開示データ
+  en: EDINET disclosure data
+description:
+  ja: |-
+    金融庁 EDINET の開示書類の一覧、提出者とファンドのマスタ、有価証券報告書・半期報告書の財務データと主要経営指標、有報の従業員・女性活躍の指標、表紙の本店所在地・電話番号、関係会社の状況です。提出者の法人番号で houjin_bangou・gbizinfo と結合できます。
 
-  出典：金融庁 EDINET（書類一覧 API・書類取得 API・EDINETコードリスト・ファンドコードリスト）。Queria が加工したもので、提供情報の最新性、正確性、完全性等が保証されたものではありません。
+    出典：金融庁 EDINET（書類一覧 API・書類取得 API・EDINETコードリスト・ファンドコードリスト）。Queria が加工したもので、提供情報の最新性、正確性、完全性等が保証されたものではありません。
+  en: |-
+    The list of disclosure documents of the Financial Services Agency's EDINET, masters of filers and funds, financial data and key management indicators from annual securities reports and semiannual reports, employee and women's participation indicators from annual reports, head office addresses and telephone numbers from cover pages, and the status of related companies. The filer's corporate number joins the data to houjin_bangou and gbizinfo.
+
+    Source: Financial Services Agency EDINET (Document List API, Document Acquisition API, EDINET Code List, Fund Code List). Processed by Queria. The timeliness, accuracy, and completeness of the provided information are not guaranteed.
 image: cover.png
 topics:
   - EDINET
