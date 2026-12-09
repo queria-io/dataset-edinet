@@ -10,7 +10,7 @@
 -- （債務超過で負値にはなる）。上限だけを検証する。
 
 select
-    doc_id,
+    document_id,
     edinet_code,
     filer_name,
     period_end,

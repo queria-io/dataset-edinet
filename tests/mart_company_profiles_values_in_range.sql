@@ -2,7 +2,7 @@
 -- 電話番号の数字列は 0 で始まる 10〜11 桁だけを残しているので、それ以外が残っていれば
 -- phone_digits の取りこぼし。連結子会社の数と研究開発費は負にならない。
 select
-    doc_id,
+    document_id,
     filer_name,
     head_office_phone,
     head_office_phone_digits,

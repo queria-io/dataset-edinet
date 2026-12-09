@@ -10,6 +10,9 @@ seed-paths: ["seeds"]
 macro-paths: ["macros", "shared/macros"]
 snapshot-paths: ["snapshots"]
 
+vars:
+  public_names: true
+
 clean-targets:
   - "target"
   - "dbt_packages"
@@ -17,7 +20,7 @@ clean-targets:
 seeds:
   edinet:
     +database: edinet
-    +schema: main
+    +schema: filings
     # doc_types: EDINET 書類種別コード（docTypeCode、3桁）と名称の対応表。
     # 出典: EDINET API 仕様書 Version 2「4-1 参考資料 書類種別コード」
     #
@@ -39,10 +42,13 @@ seeds:
 models:
   edinet:
     +database: edinet
-    main:
+    # The schema is the model folder (models/<schema>/mart)
+    filings:
+      # raw and stg are only read by mart, so they are inlined into the mart SQL.
+      # stg_taxonomy_item_names stays a table (config in the model) because mart_financial_facts is a view
       raw:
-        +materialized: view
+        +materialized: ephemeral
       stg:
-        +materialized: view
+        +materialized: ephemeral
       mart:
         +materialized: table

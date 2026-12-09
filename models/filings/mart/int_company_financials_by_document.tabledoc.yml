@@ -1,0 +1,3 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+description: 有価証券報告書と訂正有価証券報告書の当期の財務の値を 1 書類 1 行に並べた中間の表。company_financials と company_financial_history がここから作られる。
+hidden: true
