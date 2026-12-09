@@ -54,6 +54,6 @@ temporal_coverage: {start: "2016-06-23", end: null}
 spatial_coverage: [JP]
 update_frequency: daily
 schemas:
-  - name: main
+  - name: filings
     title: EDINET 開示データ
 synonyms: [EDINET, 有価証券報告書, 有報, 開示書類, XBRL, 決算, 人的資本, 平均年収, 平均年間給与, 男女の賃金の差異, 女性管理職比率]

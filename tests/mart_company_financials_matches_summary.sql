@@ -26,7 +26,7 @@ with pairs(item, summary_element_id, accounting_standard) as (
 rows as (
     unpivot (
         select
-            doc_id, edinet_code, filer_name, period_end, is_consolidated, accounting_standard,
+            document_id, edinet_code, filer_name, period_end, is_consolidated, accounting_standard,
             total_assets, net_assets, owners_equity, net_income, ordinary_income,
             cash_and_equivalents, operating_cash_flow, investing_cash_flow, financing_cash_flow
         from {{ ref('mart_company_financials') }}
@@ -38,14 +38,14 @@ rows as (
 
 summary as (
     select
-        f.doc_id,
+        f.document_id,
         p.item,
         f.context_id not like '%NonConsolidatedMember' as is_consolidated,
         p.accounting_standard,
         max(f.numeric_value) as summary_value
     from {{ ref('mart_financial_facts') }} as f
     join pairs as p on f.element_id = p.summary_element_id
-    where f.doc_type_code = '120'
+    where f.document_type_code = '120'
         and f.unit_id = 'JPY'
         and f.context_id in (
             'CurrentYearDuration', 'CurrentYearInstant',
@@ -57,7 +57,7 @@ summary as (
 compared as (
     select r.*, s.summary_value
     from rows as r
-    join summary as s using (doc_id, item, is_consolidated, accounting_standard)
+    join summary as s using (document_id, item, is_consolidated, accounting_standard)
 ),
 
 mismatched as (
