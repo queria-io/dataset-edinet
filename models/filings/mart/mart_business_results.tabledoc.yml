@@ -23,7 +23,7 @@ columns:
     title: 提出者証券コード
   - name: legal_entity_number
     title: 提出者法人番号
-    entity: legal_entity_number
+    entity: corporate_number
   - name: filer_name
     title: 提出者名
   - name: period_end

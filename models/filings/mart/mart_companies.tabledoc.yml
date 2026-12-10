@@ -46,4 +46,4 @@ columns:
   - name: legal_entity_number
     title: 提出者法人番号
     description: 13桁。houjin_bangou / gbizinfo と結合できる
-    entity: legal_entity_number
+    entity: corporate_number
