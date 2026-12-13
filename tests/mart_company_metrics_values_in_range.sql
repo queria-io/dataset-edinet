@@ -1,7 +1,7 @@
 -- 指標の値の範囲を検証する。結果が 0 行ならテスト成功。
 -- 流動比率・D/E レシオ・配当性向は、分母が正のときだけ計算しているので負にならない
 -- （有利子負債・流動資産・配当は負にならない）。順位は 1 から業種の会社数まで。
--- 会社ごとに is_latest の行はちょうど 1 行。
+-- 財務健全性スコアは 0〜100。会社ごとに is_latest の行はちょうど 1 行。
 select
     edinet_code,
     filer_name,
@@ -19,6 +19,7 @@ where current_ratio < 0
    or revenue_industry_rank not between 1 and industry_companies
    or operating_margin_industry_rank not between 1 and industry_companies
    or roe_industry_rank not between 1 and industry_companies
+   or health_score not between 0 and 100
 
 union all
 
