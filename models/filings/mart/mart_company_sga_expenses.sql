@@ -75,3 +75,5 @@ from chosen as c
 join docs as d using (document_id)
 left join totals as t using (document_id)
 where c.element_id <> 'jppfs_cor:SellingGeneralAndAdministrativeExpenses'
+-- API が会社ごとに行グループを絞って読めるよう、会社の順に並べて書く（dbt_project.yml）
+order by edinet_code, period_end, element_id

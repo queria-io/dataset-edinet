@@ -168,3 +168,5 @@ left join member_labels as ml
     on w.document_id = ml.document_id and w.segment_member = ml.element_id
 left join standard_labels as sl
     on w.segment_member = sl.element_id
+-- API が会社ごとに行グループを絞って読めるよう、会社の順に並べて書く（dbt_project.yml）
+order by edinet_code, period_end, segment_member

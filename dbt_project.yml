@@ -62,5 +62,13 @@ models:
         +materialized: ephemeral
       stg:
         +materialized: ephemeral
+      # API (apis/edinet) は会社ごとの行を、DuckLake のカタログを読まずに Parquet を Range で直接読む。
+      # 1 社の問い合わせで行グループ 1 つだけを読めるよう、行グループを DuckDB が書ける最小の 2,048 行にし、
+      # 会社ごとの表は edinet_code の順に並べて書く（各モデルの末尾の order by）。行グループの大きさはスキーマに付ける
+      # （dbt は __dbt_tmp に書いてから改名するので、テーブルに付けても効かない）。表は毎回まるごと作り直すので削除ファイルはできない
       mart:
         +materialized: table
+        +pre-hook:
+          - "CREATE SCHEMA IF NOT EXISTS edinet.filings"
+          - "CALL edinet.set_option('parquet_row_group_size', 2048, schema => 'filings')"
+          - "CALL edinet.set_option('parquet_compression', 'zstd', schema => 'filings')"
