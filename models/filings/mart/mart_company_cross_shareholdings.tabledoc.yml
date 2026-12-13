@@ -1,0 +1,75 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title:
+  ja: EDINET 政策保有株式の銘柄
+  en: EDINET equity holdings for purposes other than pure investment
+description:
+  ja: |-
+    有価証券報告書の「株式の保有状況」のうち、保有目的が純投資目的以外の投資株式（いわゆる政策保有株式）の銘柄ごとの明細を、1 書類 × 1 銘柄 1 行にまとめたテーブルです。どの会社がどの会社の株をどれだけ持ち合っているかを見るときに使います。
+
+    - 書類は `company_financials` と同じで、決算期ごとに最後に提出した有報の値です。前期の株式数と貸借対照表計上額も、同じ有報の前期の欄から取っています
+    - `holding_type` は特定投資株式（specified）とみなし保有株式（deemed、退職給付信託に拠出した株式など）の区別です
+    - 持株会社は、自社ではなく投資株式の計上額が最も大きい子会社（と次に大きい子会社）の銘柄を載せます。どの会社の明細かは `holder` で分かります
+    - 開示の基準に満たない少額の銘柄は載っていません
+    - 銘柄名は有報の表の文字列のままです（「㈱」と「株式会社」の違いなどもそのまま）
+  en: |-
+    The per-stock details of investment shares held for purposes other than pure investment (so-called strategic or cross-shareholdings) in annual securities reports, one row per document and stock. Use it to see which companies hold which companies' shares, and how much.
+
+    - Documents are the same as in `company_financials`: the last annual report submitted for each fiscal period. Prior-year share counts and carrying amounts come from the prior-year columns of the same report.
+    - `holding_type` distinguishes specified investment shares (specified) from deemed holdings (deemed, such as shares contributed to a retirement benefit trust).
+    - Holding companies list the stocks held by the subsidiary with the largest (and second largest) carrying amount of investment shares, rather than their own. `holder` tells whose details they are.
+    - Small holdings below the disclosure threshold are not listed.
+    - Stock names are the text of the report's table as written.
+primary_key: [edinet_code, period_end, holder, holding_type, line_number]
+sources: [disclosure2]
+columns:
+  - name: edinet_code
+    title: 提出者EDINETコード
+    description: companies と結合でき、業種や上場区分を取得できる
+  - name: securities_code
+    title: 提出者証券コード
+  - name: legal_entity_number
+    title: 提出者法人番号
+    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    entity: corporate_number
+  - name: filer_name
+    title: 提出者名
+  - name: fiscal_year
+    title: 会計年度
+    description: period_end の年
+  - name: period_end
+    title: 当期会計期間（至）
+  - name: holder
+    title: 保有する会社
+    description: reporting_company = 提出会社、largest_holding_company = 投資株式の計上額が最も大きい会社、second_largest_holding_company = 次に大きい会社（どちらも持株会社の子会社）
+    dimension: categorical
+  - name: holding_type
+    title: 保有の区分
+    description: specified = 特定投資株式、deemed = みなし保有株式
+    dimension: categorical
+  - name: line_number
+    title: 行
+    description: 有報の表の上からの順番（1 から）
+  - name: security_name
+    title: 銘柄
+  - name: shares_held
+    title: 株式数（当期）
+    description: 株
+  - name: book_value
+    title: 貸借対照表計上額（当期）
+    description: 円。みなし保有株式は期末の時価に基づく額
+  - name: shares_held_prior
+    title: 株式数（前期）
+  - name: book_value_prior
+    title: 貸借対照表計上額（前期）
+  - name: holding_purpose
+    title: 保有目的
+    description: 保有目的・業務提携等の概要・定量的な保有効果・株式数が増加した理由。有報の表のセルの文字列
+  - name: issuer_holds_shares
+    title: 当社の株式の保有の有無
+    description: 銘柄の発行会社が提出会社の株式を持っているか。有報の表のセルの文字列（「有」「無」など）
+  - name: document_id
+    title: 書類管理番号
+    description: 値を取った有報。documents / financial_facts と結合できる
+  - name: source_url
+    title: 出典 URL
+    description: EDINET の書類の閲覧ページ
