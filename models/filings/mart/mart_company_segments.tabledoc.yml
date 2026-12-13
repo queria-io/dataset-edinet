@@ -1,0 +1,101 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title:
+  ja: EDINET セグメント情報
+  en: EDINET segment information
+description:
+  ja: |-
+    有価証券報告書の「セグメント情報」を、1 書類 × 1 セグメント 1 行にまとめたテーブルです。事業や地域ごとの売上高・利益・資産・従業員数を比べるときに使います。
+
+    - 書類は `company_financials` と同じで、決算期ごとに最後に提出した有報の当期の値です
+    - セグメントの行のほかに、報告セグメントの合計・その他・調整額（消去又は全社）・合計の行があります。どの行かは `segment_type` で分かります。報告セグメントだけを足すときは `segment_type = 'segment'` で絞ってください
+    - セグメント利益は、会社が業績の評価に使う段階の利益で書かれます（営業利益・経常利益など）。どの段階かは `segment_profit_basis` にあります
+    - 連結財務諸表を作らない会社は、個別のセグメント情報を載せています（`is_consolidated` が false）
+    - 単一セグメントの会社や、セグメント情報を XBRL の値で書いていない書類は行がありません
+    - 金額は円です。どの XBRL の要素を何の列にしたかは、リポジトリの `seeds/segment_items.csv` にあります
+  en: |-
+    The segment information in annual securities reports, one row per document and segment. Use it to compare revenue, profit, assets and employees by business or region.
+
+    - Documents are the same as in `company_financials`: the current-period values of the last annual report submitted for each fiscal period.
+    - Besides the segment rows, there are rows for the total of reportable segments, other segments, reconciling items (eliminations and corporate) and the grand total. `segment_type` tells which. To add up reportable segments only, filter on `segment_type = 'segment'`.
+    - Segment profit is reported at the level of profit the company uses to evaluate performance (operating income, ordinary income, and so on). The level is in `segment_profit_basis`.
+    - Companies that do not prepare consolidated statements report non-consolidated segment information (`is_consolidated` is false).
+    - Companies with a single segment, and documents that do not tag segment information as XBRL values, have no rows.
+    - Amounts are in yen. The mapping from XBRL elements to columns is in `seeds/segment_items.csv` in the repository.
+primary_key: [edinet_code, period_end, segment_member]
+sources: [disclosure2]
+columns:
+  - name: edinet_code
+    title: 提出者EDINETコード
+    description: companies と結合でき、業種や上場区分を取得できる
+  - name: securities_code
+    title: 提出者証券コード
+  - name: legal_entity_number
+    title: 提出者法人番号
+    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    entity: corporate_number
+  - name: filer_name
+    title: 提出者名
+  - name: fiscal_year
+    title: 会計年度
+    description: period_end の年
+  - name: period_end
+    title: 当期会計期間（至）
+  - name: accounting_standard
+    title: 会計基準
+    description: Japan GAAP・IFRS・US GAAP など。company_financials と同じ
+    dimension: categorical
+  - name: is_consolidated
+    title: 連結
+    description: true なら連結のセグメント情報、false なら個別
+  - name: segment_member
+    title: セグメントの XBRL メンバー
+    description: 事業セグメントの軸（jpcrp_cor:OperatingSegmentsAxis）のメンバー。会社独自のメンバーは提出者ごとの名前空間が付く
+  - name: segment_name
+    title: セグメント名
+    description: 会社がメンバーに付けた名前（「日本」「自動車」など）。標準のメンバーはタクソノミの名前（「報告セグメント」「調整額」など）
+  - name: segment_type
+    title: セグメントの区分
+    description: segment = 報告セグメント、reportable_total = 報告セグメントの合計、other = その他（報告セグメントに含まれない事業）、reconciliation = 調整額（消去又は全社）、total = 報告セグメントとその他の合計、entity_total = 財務諸表計上額
+    dimension: categorical
+  - name: revenue
+    title: 売上高
+    description: セグメントの売上高（外部顧客への売上高と内部売上高の合計）。合計の要素が無いセグメントは 2 つを足した値
+  - name: external_revenue
+    title: 外部顧客への売上高
+  - name: intersegment_revenue
+    title: セグメント間の内部売上高又は振替高
+  - name: segment_profit
+    title: セグメント利益
+    description: 損失は負の値。どの段階の利益かは segment_profit_basis
+  - name: segment_profit_basis
+    title: セグメント利益の段階
+    description: 営業利益・経常利益・税引前利益・セグメント利益（IFRS で会社が定義する利益）のどれで書かれているか
+    dimension: categorical
+  - name: assets
+    title: セグメント資産
+  - name: depreciation
+    title: 減価償却費
+  - name: capital_expenditure
+    title: 有形固定資産及び無形固定資産の増加額
+    description: 無ければ「設備の状況」のセグメント別の設備投資額
+  - name: impairment_loss
+    title: 減損損失
+  - name: goodwill_amortization
+    title: のれんの償却額
+  - name: research_and_development_expenses
+    title: 研究開発費
+    description: 「研究開発活動」のセグメント別の金額
+  - name: number_of_employees
+    title: 従業員数
+    description: 「従業員の状況」のセグメント別の就業人員
+  - name: temporary_workers
+    title: 平均臨時雇用人員
+  - name: segment_profit_margin
+    title: セグメント利益率
+    description: segment_profit / revenue
+  - name: document_id
+    title: 書類管理番号
+    description: 値を取った有報。documents / financial_facts と結合できる
+  - name: source_url
+    title: 出典 URL
+    description: EDINET の書類の閲覧ページ
