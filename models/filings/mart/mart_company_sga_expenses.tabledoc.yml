@@ -1,0 +1,68 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title:
+  ja: EDINET 販売費及び一般管理費の内訳
+  en: EDINET breakdown of selling, general and administrative expenses
+description:
+  ja: |-
+    有価証券報告書の損益計算書の注記「販売費及び一般管理費のうち主要な費目及び金額」を、1 書類 × 1 費目 1 行にまとめたテーブルです。人件費・広告宣伝費・運賃などの費目を会社の間や年の間で比べるときに使います。
+
+    - 書類は `company_financials` と同じで、決算期ごとに最後に提出した有報の当期の値です
+    - 連結の費目がある書類は連結、無い書類は個別の費目です（`is_consolidated`）
+    - 会社が独自に定めた費目も含みます。どの費目を載せるかは会社が決めるので、会社によって費目の数や粒度が違います
+    - 費目の中に小計（販売費・一般管理費・人件費など）を書く会社もあるので、費目を足しても販管費の合計にはなりません
+    - IFRS の会社の多くは内訳を文章（テキストブロック）だけで書くので、行がありません
+  en: |-
+    The note on major items of selling, general and administrative expenses in annual securities reports, one row per document and expense item. Use it to compare items such as personnel, advertising and freight costs across companies and years.
+
+    - Documents are the same as in `company_financials`: the current-period values of the last annual report submitted for each fiscal period.
+    - Documents with consolidated items use the consolidated ones; others use the non-consolidated ones (`is_consolidated`).
+    - Company-specific items are included. Companies choose which items to disclose, so the number and granularity of items vary.
+    - Some companies list subtotals (selling expenses, general and administrative expenses, personnel costs and so on), so the items do not add up to total SG&A.
+    - Most IFRS companies disclose the breakdown only as text, so they have no rows.
+primary_key: [edinet_code, period_end, element_id]
+sources: [disclosure2]
+columns:
+  - name: edinet_code
+    title: 提出者EDINETコード
+    description: companies と結合でき、業種や上場区分を取得できる
+  - name: securities_code
+    title: 提出者証券コード
+  - name: legal_entity_number
+    title: 提出者法人番号
+    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    entity: corporate_number
+  - name: filer_name
+    title: 提出者名
+  - name: fiscal_year
+    title: 会計年度
+    description: period_end の年
+  - name: period_end
+    title: 当期会計期間（至）
+  - name: accounting_standard
+    title: 会計基準
+    description: Japan GAAP・IFRS・US GAAP など。company_financials と同じ
+    dimension: categorical
+  - name: is_consolidated
+    title: 連結
+    description: true なら連結の費目、false なら個別
+  - name: element_id
+    title: XBRL の要素
+    description: jppfs_cor:SalariesAndAllowancesSGA など。会社独自の費目は提出者ごとの名前空間が付く
+  - name: item_name
+    title: 費目
+    description: 書類またはタクソノミのラベル（「給料及び手当」など）
+  - name: amount
+    title: 金額
+    description: 円
+  - name: share_of_sga
+    title: 販管費に占める割合
+    description: amount を同じ書類・同じ連結・個別の販売費及び一般管理費の合計で割った値
+  - name: ratio_to_revenue
+    title: 売上高に対する割合
+    description: amount を company_financials の revenue で割った値。費目と company_financials の連結・個別が違うときは NULL
+  - name: document_id
+    title: 書類管理番号
+    description: 値を取った有報。documents / financial_facts と結合できる
+  - name: source_url
+    title: 出典 URL
+    description: EDINET の書類の閲覧ページ
