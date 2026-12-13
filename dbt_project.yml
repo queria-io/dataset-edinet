@@ -39,11 +39,12 @@ seeds:
     # element_id が *:Name の行は、会社独自の要素（jpcrp030000-asr_E02144-000:Name など、提出者ごとに名前空間が違う）を
     # 名前だけで引く。「主要な経営指標等の推移」の要素（*SummaryOfBusinessResults・*KeyFinancialData）に限って足す。
     #
-    # interest_bearing_debt_items: mart_company_financials の interest_bearing_debt（有利子負債）に足す XBRL の要素。
-    # side（current = 流動、non_current = 固定、unclassified = 流動・固定に分けない表示）ごとに、値のある要素のうち
-    # tier の最も小さい組だけを足す。IFRS は同じ借入金を「有利子負債」(tier 1)・「社債及び借入金」(tier 2)・
-    # 「借入金」と「社債」(tier 3) のどの粒度でも書けるので、粒度の違う要素を二重に数えないため。
-    # リース債務・リース負債の要素は入れない（IFRS 16 の後はリースの多い業種だけ値が大きく膨らむため）。
+    # summed_items: 複数の要素を足して 1 列にする項目（item）の要素。interest_bearing_debt（有利子負債）と inventories（棚卸資産）。
+    # item と side ごとに、値のある要素のうち tier の最も小さい組だけを足す。
+    # 有利子負債の side は current = 流動、non_current = 固定、unclassified = 流動・固定に分けない表示。IFRS は同じ借入金を
+    # 「有利子負債」(tier 1)・「社債及び借入金」(tier 2)・「借入金」と「社債」(tier 3) のどの粒度でも書けるので、
+    # 粒度の違う要素を二重に数えないため。リース債務・リース負債の要素は入れない（IFRS 16 の後はリースの多い業種だけ値が大きく膨らむため）。
+    # 棚卸資産は、合計の要素（tier 1）が無い日本基準の書類で、商品及び製品・仕掛品・原材料及び貯蔵品などの内訳（tier 2）を足す。
 
 models:
   edinet:

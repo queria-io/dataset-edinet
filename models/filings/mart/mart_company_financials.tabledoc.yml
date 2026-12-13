@@ -59,41 +59,164 @@ columns:
   - name: operating_income
     title: 営業利益
     description: IFRS で営業利益を表示しない会社、米国基準で主要な経営指標に営業利益の無い会社、銀行・保険会社は NULL
+  - name: non_operating_income
+    title: 営業外収益
+    description: 日本基準だけ。IFRS・米国基準は NULL
+  - name: non_operating_expenses
+    title: 営業外費用
+    description: 日本基準だけ。IFRS・米国基準は NULL
+  - name: interest_income
+    title: 受取利息
+    description: 日本基準の営業外収益の受取利息。受取利息及び受取配当金をまとめて開示した会社はその値
+  - name: interest_expenses
+    title: 支払利息
+    description: 日本基準の営業外費用の支払利息
+  - name: finance_income
+    title: 金融収益
+    description: IFRS だけ。日本基準・米国基準は NULL
+  - name: finance_costs
+    title: 金融費用
+    description: IFRS だけ。日本基準・米国基準は NULL
   - name: ordinary_income
     title: 経常利益
     description: 日本基準だけ。IFRS・米国基準は NULL
+  - name: extraordinary_income
+    title: 特別利益
+    description: 日本基準だけ
+  - name: extraordinary_loss
+    title: 特別損失
+    description: 日本基準だけ
+  - name: impairment_loss
+    title: 減損損失
+    description: 損益計算書に表示した減損損失。日本基準は特別損失の減損損失、IFRS は減損損失の要素の値。表示しない会社は NULL
   - name: profit_before_tax
     title: 税引前当期純利益
+  - name: income_taxes
+    title: 法人税等
+    description: 法人税、住民税及び事業税と法人税等調整額の合計。IFRS は法人所得税費用
   - name: net_income
     title: 親会社株主に帰属する当期純利益
     description: 個別の値の会社は当期純利益（IFRS は当期利益）。IFRS・米国基準は親会社の所有者に帰属する当期利益
+  - name: comprehensive_income
+    title: 包括利益
+    description: 非支配株主に帰属する分を含む包括利益の合計。連結の会社だけ
   - name: total_assets
     title: 総資産
   - name: current_assets
     title: 流動資産
+  - name: cash_and_equivalents
+    title: 現金及び現金同等物の期末残高
+  - name: trade_receivables
+    title: 売上債権
+    description: 受取手形・売掛金（契約資産を含めて開示した会社はその値）。IFRS は営業債権及びその他の債権
+  - name: inventories
+    title: 棚卸資産
+    description: 合計の要素が無い日本基準の書類は、商品及び製品・仕掛品・原材料及び貯蔵品・未成工事支出金・販売用不動産などの内訳を足した値。会社独自の要素の内訳は含まない。どの要素を足したかは seeds/summed_items.csv にある
+  - name: noncurrent_assets
+    title: 固定資産
+    description: IFRS は非流動資産
+  - name: property_plant_and_equipment
+    title: 有形固定資産
+    description: IFRS は有形固定資産（使用権資産を別に表示した会社はそれを含まない）
+  - name: land
+    title: 土地
+    description: 日本基準だけ
+  - name: buildings_and_structures
+    title: 建物及び構築物（純額）
+    description: 日本基準だけ
+  - name: construction_in_progress
+    title: 建設仮勘定
+    description: 日本基準だけ
+  - name: intangible_assets
+    title: 無形固定資産
+    description: IFRS は無形資産（のれんを含まない）
+  - name: goodwill
+    title: のれん
+  - name: software
+    title: ソフトウエア
+    description: 日本基準で無形固定資産の内訳として表示した会社だけ
+  - name: investment_securities
+    title: 投資有価証券
+    description: 日本基準だけ
+  - name: deferred_tax_assets
+    title: 繰延税金資産
   - name: total_liabilities
     title: 負債合計
   - name: current_liabilities
     title: 流動負債
-  - name: net_assets
-    title: 純資産
-    description: IFRS は資本合計、米国基準は非支配持分を含む純資産
-  - name: owners_equity
-    title: 自己資本
-    description: 日本基準は純資産から新株予約権と非支配株主持分を引いた額。IFRS・米国基準は親会社の所有者に帰属する持分。IFRS で個別の値の会社は資本合計
+  - name: trade_payables
+    title: 仕入債務
+    description: 支払手形及び買掛金、または買掛金。IFRS は営業債務及びその他の債務
+  - name: short_term_loans
+    title: 短期借入金
+    description: 日本基準だけ
+  - name: commercial_papers
+    title: コマーシャル・ペーパー
+    description: 日本基準だけ
+  - name: current_portion_of_long_term_loans
+    title: 1年内返済予定の長期借入金
+    description: 日本基準だけ
+  - name: current_portion_of_bonds
+    title: 1年内償還予定の社債
+    description: 日本基準だけ
+  - name: lease_liabilities_current
+    title: リース債務（流動）
+    description: IFRS はリース負債（流動）
+  - name: noncurrent_liabilities
+    title: 固定負債
+    description: IFRS は非流動負債
+  - name: bonds_payable
+    title: 社債
+    description: 日本基準の固定負債の社債
+  - name: long_term_loans
+    title: 長期借入金
+    description: 日本基準の固定負債の長期借入金
+  - name: lease_liabilities_noncurrent
+    title: リース債務（固定）
+    description: IFRS はリース負債（非流動）
+  - name: deferred_tax_liabilities
+    title: 繰延税金負債
+  - name: net_defined_benefit_liability
+    title: 退職給付に係る負債
+    description: 個別の値の会社は退職給付引当金を含まない。IFRS は退職給付に係る負債
   - name: interest_bearing_debt
     title: 有利子負債
     description: 貸借対照表の短期借入金・コマーシャル・ペーパー・1 年内返済予定の長期借入金・社債（1 年内償還予定を含む）・長期借入金の合計。リース債務は含めない。IFRS は「有利子負債」「社債及び借入金」「借入金」「社債」のうち会社が使った粒度の要素を足すので、会社が「有利子負債」にリース負債を含めていればその額も含む。どの要素も無い書類（借入の無い会社と、会社独自の要素だけで書いた会社の両方）は NULL。米国基準は NULL
-  - name: cash_and_equivalents
-    title: 現金及び現金同等物の期末残高
+  - name: net_assets
+    title: 純資産
+    description: IFRS は資本合計、米国基準は非支配持分を含む純資産
+  - name: capital_stock
+    title: 資本金
+    description: IFRS も資本金
+  - name: capital_surplus
+    title: 資本剰余金
+  - name: retained_earnings
+    title: 利益剰余金
+  - name: treasury_stock
+    title: 自己株式
+    description: 純資産から控除する額で、負の値
+  - name: owners_equity
+    title: 自己資本
+    description: 日本基準は純資産から新株予約権と非支配株主持分を引いた額。IFRS・米国基準は親会社の所有者に帰属する持分。IFRS で個別の値の会社は資本合計
+  - name: subscription_rights
+    title: 新株予約権
+    description: 日本基準だけ
+  - name: non_controlling_interests
+    title: 非支配株主持分
+    description: IFRS・米国基準は非支配持分
   - name: operating_cash_flow
     title: 営業活動によるキャッシュ・フロー
   - name: investing_cash_flow
     title: 投資活動によるキャッシュ・フロー
   - name: financing_cash_flow
     title: 財務活動によるキャッシュ・フロー
+  - name: exchange_effect_on_cash
+    title: 現金及び現金同等物に係る換算差額
   - name: capital_expenditure
     title: 有形固定資産の取得による支出
+    description: キャッシュ・フロー計算書の値で、支出は負の値
+  - name: purchase_of_intangible_assets
+    title: 無形固定資産の取得による支出
     description: キャッシュ・フロー計算書の値で、支出は負の値
   - name: depreciation
     title: 減価償却費
@@ -109,15 +232,33 @@ columns:
     description: 提出会社の当期末の値
   - name: basic_eps
     title: 1株当たり当期純利益（EPS）
+  - name: diluted_eps
+    title: 潜在株式調整後1株当たり当期純利益
+    description: 主要な経営指標の値。潜在株式の無い会社は NULL
   - name: bps
     title: 1株当たり純資産（BPS）
     description: IFRS は 1 株当たり親会社所有者帰属持分、米国基準は 1 株当たり株主資本
   - name: dividend_per_share
     title: 1株当たり配当額
     description: 提出会社の当期の年間配当額
+  - name: interim_dividend_per_share
+    title: 1株当たり中間配当額
+    description: 提出会社の値。主要な経営指標に載せた会社だけ
   - name: dividends_paid
     title: 配当金の支払額
     description: キャッシュ・フロー計算書の親会社の株主への配当金の支払額で、支出は負の値。IFRS で親会社の所有者への配当の要素が無い会社は配当金の支払額の要素の値。米国基準は NULL
+  - name: reported_roe
+    title: 自己資本利益率（会社の開示値）
+    description: 主要な経営指標に会社が載せた値。0.1 なら 10%。計算方法は会社ごとに違うことがあるので、比べるときは roe を使う
+  - name: reported_equity_ratio
+    title: 自己資本比率（会社の開示値）
+    description: 主要な経営指標に会社が載せた値。IFRS は親会社所有者帰属持分比率
+  - name: reported_per
+    title: 株価収益率（会社の開示値）
+    description: 主要な経営指標に会社が載せた当期末の PER（倍）
+  - name: reported_payout_ratio
+    title: 配当性向（会社の開示値）
+    description: 主要な経営指標に会社が載せた提出会社の配当性向。0.3 なら 30%
   - name: operating_margin
     title: 営業利益率
     description: operating_income / revenue

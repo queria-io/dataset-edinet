@@ -9,7 +9,7 @@
 | 書類一覧 API（documents.json、Version 2） | `filings.documents` |
 | EDINETコードリスト（EdinetcodeDlInfo.csv） | `filings.companies` |
 | ファンドコードリスト（FundcodeDlInfo.csv） | `filings.funds` |
-| 書類取得 API（type=1 の XBRL） | `filings.financial_facts`・`filings.company_financials`・`filings.business_results`・`filings.human_capital`・`filings.company_profiles`・`filings.affiliated_entities` |
+| 書類取得 API（type=1 の XBRL） | `filings.financial_facts`・`filings.company_financials`・`filings.company_financials_semiannual`・`filings.business_results`・`filings.human_capital`・`filings.company_profiles`・`filings.affiliated_entities` |
 | EDINET タクソノミ（金融庁） | `filings.financial_facts` の項目名 |
 
 - [EDINET の利用規約](https://disclosure2.edinet-fsa.go.jp/)に従います
@@ -25,6 +25,7 @@
 | `filings.funds` | 1 行が 1 ファンド。投資信託・ETF などの特定有価証券のファンド名・区分・発行者 |
 | `filings.financial_facts` | 1 行が 1 要素・1 コンテキスト。有価証券報告書・半期報告書の財務データの本体 |
 | `filings.company_financials` | 1 行が 1 社・1 決算期。有報の損益・貸借対照表・キャッシュ・フローの主要な項目と営業利益率・ROE などの指標を、会計基準をまたいで統一したもの |
+| `filings.company_financials_semiannual` | 1 行が 1 社・1 中間期。半期報告書の同じ項目を `company_financials` と同じ列にまとめたもの（ROE・ROA は無し） |
 | `filings.company_metrics` | 1 行が 1 社・1 決算期。`company_financials` から計算した EBITDA・フリー・キャッシュ・フロー・粗利率・流動比率・D/E レシオ・配当性向・前期比・3 年の年平均成長率・業種内の順位と、業種・上場区分 |
 | `filings.company_financial_checks` | 1 行が 1 件の検算の不一致。`company_financials` の値のうち、総資産 = 負債 + 純資産 などの検算が合わなかったもの |
 | `filings.company_financial_history` | 1 行が 1 書類。有報と訂正有報の財務の値を、EDINET で公表された日時とともに並べたもの。ある時点で公表済みだった値を引ける |
@@ -192,8 +193,11 @@ ASOF LEFT JOIN history AS h
 - IFRS の会社の 2018 年度以前の有報は、連結財務諸表の本体に XBRL の要素が付いていません。売上原価・販管費・流動資産・負債・純資産・設備投資・減価償却費は NULL で、売上高・営業利益・当期純利益・総資産・自己資本・キャッシュ・フローは主要な経営指標の値です（営業利益は主要な経営指標に載せた会社だけ）
 - ROE・ROA は期首と期末の平均で割った値で、決算短信の自己資本当期純利益率と同じ計算です。期首の値と売上高の前期比の前期の値は、同じ有報に載った前期の値です。決算期を変更した年は当期と前期の月数が違うので、売上高の前期比・ROE・ROA もその月数のまま計算した値です
 - ビルドのたびに 3 つの検査を流します。総資産 = 負債 + 純資産 が成り立つこと、財務諸表の本体の値と同じ書類の「主要な経営指標等の推移」の値が一致すること、当期純利益が翌年の有報に載った前期の値と一致すること（`tests/mart_company_financials_*.sql`）。会社の記載の誤りや遡って修正した値があるので、後の 2 つは比べた値のうち一定の割合（1%・5%）を超えて食い違ったときに失敗します
-- `interest_bearing_debt`（有利子負債）は、貸借対照表の借入金・コマーシャル・ペーパー・社債の要素の合計です。リース債務・リース負債は含めません。ただし IFRS で会社が「有利子負債」の要素にリース負債を含めて書いている場合は、その額のまま使います。どの要素も無い書類は NULL で、借入の無い会社と、会社独自の要素だけで借入金を書いた会社の両方が NULL になります。銀行・保険などの金融業と米国基準の会社も NULL です。どの要素を足したかは `seeds/interest_bearing_debt_items.csv` にあります
+- `interest_bearing_debt`（有利子負債）は、貸借対照表の借入金・コマーシャル・ペーパー・社債の要素の合計です。リース債務・リース負債は含めません。ただし IFRS で会社が「有利子負債」の要素にリース負債を含めて書いている場合は、その額のまま使います。どの要素も無い書類は NULL で、借入の無い会社と、会社独自の要素だけで借入金を書いた会社の両方が NULL になります。銀行・保険などの金融業と米国基準の会社も NULL です。どの要素を足したかは `seeds/summed_items.csv` にあります
 - `dividends_paid`（配当金の支払額）はキャッシュ・フロー計算書の値で、支出なので負の値です
+- 棚卸資産（`inventories`）は、日本基準で「棚卸資産」の合計を書いていない会社は、商品及び製品・仕掛品・原材料及び貯蔵品・販売用不動産などの内訳を足した値です。どの要素を足したかは `seeds/summed_items.csv` にあります
+- `reported_roe`・`reported_equity_ratio`・`reported_per`・`reported_payout_ratio` は、会社が「主要な経営指標等の推移」に書いた値をそのまま載せたものです（比率は 0.136 のような小数）。`roe`・`equity_ratio` はこのデータセットで計算した値で、計算の仕方が違うので一致しないことがあります
+- `company_financials_semiannual` の期間は事業年度の期首から中間期の末日まで（`period_end`）の 6 か月で、`fiscal_year` と `fiscal_period_end` はその中間期が属する事業年度です。売上高の前期比は、同じ半期報告書に載った前年の中間期と比べた値です。上場会社の半期報告書は 2024 年 4 月以降に始まった事業年度からで、それより前の中間期は四半期報告書にあり、含みません
 
 ## 財務分析の指標の注意
 
