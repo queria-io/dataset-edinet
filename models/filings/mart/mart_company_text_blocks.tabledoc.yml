@@ -1,0 +1,60 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title:
+  ja: EDINET 有価証券報告書の記載事項の本文
+  en: EDINET annual securities report narrative sections
+description:
+  ja: |-
+    有価証券報告書の主な記載事項（事業の内容・事業等のリスク・経営者による分析・研究開発活動・主要な設備の状況など 19 項目）の本文を、1 書類 × 1 記載事項 1 行にまとめたテーブルです。会社の事業やリスクを文章で読むとき、キーワードで会社を探すときに使います。
+
+    - 書類は `company_financials` と同じで、決算期ごとに最後に提出した有報です
+    - `html` は有報の XBRL のテキストブロックの HTML のまま、`text` はタグを外して段落ごとに改行した文字列です。表は `text` ではセルが改行とタブで区切られるだけなので、表を読むときは `html` を使ってください
+    - 書類にその記載事項が無いときは行がありません。「業績等の概要」は 2018 年 3 月期ごろより前の有報の記載事項で、それより後は「経営者による分析」に含まれます
+    - 文章が多いので、読むときは `edinet_code` や `fiscal_year`、`section` で絞ってください
+  en: |-
+    The text of the main sections of annual securities reports (business description, business risks, management's analysis, R&D, major facilities and others, 19 sections), one row per document and section. Use it to read about a company's business and risks, or to find companies by keyword.
+
+    - Documents are the same as in `company_financials`: the last annual report submitted for each fiscal period.
+    - `html` is the HTML of the XBRL text block as filed. `text` has the tags removed with one line per paragraph. In `text`, table cells are only separated by line breaks and tabs, so use `html` to read tables.
+    - A section missing from a document has no row. "Overview of business results" is a section of reports up to around fiscal years ending March 2018; later reports include it in management's analysis.
+    - The text is large, so filter by `edinet_code`, `fiscal_year` or `section` when reading.
+primary_key: [edinet_code, period_end, section]
+sources: [disclosure2]
+columns:
+  - name: edinet_code
+    title: 提出者EDINETコード
+    description: companies と結合でき、業種や上場区分を取得できる
+  - name: securities_code
+    title: 提出者証券コード
+  - name: legal_entity_number
+    title: 提出者法人番号
+    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    entity: corporate_number
+  - name: filer_name
+    title: 提出者名
+  - name: fiscal_year
+    title: 会計年度
+    description: period_end の年
+  - name: period_end
+    title: 当期会計期間（至）
+  - name: section_order
+    title: 記載事項の順番
+    description: 有報の目次の順
+  - name: section
+    title: 記載事項
+    description: company_history・business_description・affiliated_entities・employees・management_policy・sustainability・business_risks・business_results_overview・management_analysis・critical_contracts・research_and_development・capital_expenditures・major_facilities・planned_facilities・major_shareholders・dividend_policy・corporate_governance・officers・shareholdings
+    dimension: categorical
+  - name: section_title
+    title: 記載事項の名前
+    description: 有報の様式の見出し（「事業等のリスク」など）
+  - name: html
+    title: 本文（HTML）
+    description: XBRL のテキストブロックの HTML のまま
+  - name: text
+    title: 本文
+    description: html のタグを外し、段落・行ごとに改行した文字列
+  - name: document_id
+    title: 書類管理番号
+    description: 値を取った有報。documents / financial_facts と結合できる
+  - name: source_url
+    title: 出典 URL
+    description: EDINET の書類の閲覧ページ
