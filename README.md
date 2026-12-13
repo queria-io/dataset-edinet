@@ -9,7 +9,7 @@
 | 書類一覧 API（documents.json、Version 2） | `filings.documents` |
 | EDINETコードリスト（EdinetcodeDlInfo.csv） | `filings.companies` |
 | ファンドコードリスト（FundcodeDlInfo.csv） | `filings.funds` |
-| 書類取得 API（type=1 の XBRL） | `filings.financial_facts`・`filings.company_financials`・`filings.company_financials_semiannual`・`filings.business_results`・`filings.human_capital`・`filings.company_profiles`・`filings.affiliated_entities` |
+| 書類取得 API（type=1 の XBRL） | `filings.financial_facts`・`filings.company_financials`・`filings.company_financials_semiannual`・`filings.business_results`・`filings.human_capital`・`filings.company_profiles`・`filings.affiliated_entities`・`filings.company_segments`・`filings.company_sga_expenses`・`filings.company_major_shareholders`・`filings.company_cross_shareholdings`・`filings.company_text_blocks` |
 | EDINET タクソノミ（金融庁） | `filings.financial_facts` の項目名 |
 
 - [EDINET の利用規約](https://disclosure2.edinet-fsa.go.jp/)に従います
@@ -34,6 +34,11 @@
 | `filings.human_capital` | 1 行が 1 書類。有報の従業員の状況・女性活躍と育児休業の指標・女性役員 |
 | `filings.affiliated_entities` | 1 行が 1 書類・1 関係会社。有報の関係会社の状況（親会社・連結子会社・持分法適用関連会社などの名称・住所・資本金・事業・議決権の所有割合・関係内容） |
 | `filings.company_profiles` | 1 行が 1 書類。有報の表紙（会社名・英訳名・本店の所在の場所・電話番号・最寄りの連絡場所）と連結子会社の数・研究開発費 |
+| `filings.company_segments` | 1 行が 1 社・1 決算期・1 セグメント。有報のセグメント情報（売上高・セグメント利益・資産・減価償却費・設備投資・従業員数）と、調整額・合計の行 |
+| `filings.company_sga_expenses` | 1 行が 1 社・1 決算期・1 費目。有報の販売費及び一般管理費のうち主要な費目と金額 |
+| `filings.company_major_shareholders` | 1 行が 1 社・1 決算期・1 株主。有報の大株主の状況（氏名又は名称・住所・所有株式数・持株比率） |
+| `filings.company_cross_shareholdings` | 1 行が 1 社・1 決算期・1 銘柄。有報の株式の保有状況のうち、純投資目的以外の投資株式（特定投資株式・みなし保有株式）の銘柄・株式数・貸借対照表計上額・保有目的 |
+| `filings.company_text_blocks` | 1 行が 1 社・1 決算期・1 記載事項。有報の事業の内容・事業等のリスク・経営者による分析などの本文（HTML とタグを外した文字列） |
 
 テーブルの結合:
 
@@ -209,6 +214,10 @@ ASOF LEFT JOIN history AS h
 - 株価は EDINET に無いので、PER・PBR・配当利回りなどの株価を使う指標は計算していません。会社が有報の「主要な経営指標等の推移」に書いた期末の PER は、`company_financials` の `reported_per` にあります
 - 財務健全性スコア（`health_score`）は、安全性（自己資本比率）・収益性（営業利益率）・キャッシュ（営業・フリー・キャッシュ・フロー）・推移（売上高と純資産）を 25 点ずつで足した 0〜100 の点数で、`health_rank` はそれを A〜E の 5 段階にしたものです。規則は `company_metrics` の列の説明にあります。銀行・保険などの金融業は自己資本比率が低く出るので、他の業種と同じ物差しでは比べられません
 - `industry_benchmarks` は、`company_metrics` の指標を業種・会計年度ごとに集計した四分位数です。会社の値と同じ業種・会計年度の行を並べると、業種の中での位置がわかります
+- `company_segments`・`company_sga_expenses`・`company_major_shareholders`・`company_cross_shareholdings`・`company_text_blocks` は、`company_financials` と同じ書類（決算期ごとに最後に提出した有報）から作っています。`edinet_code` と `period_end` で `company_financials` と結合できます
+- `company_segments` には、報告セグメントの行のほかに、報告セグメントの合計・その他・調整額・合計の行があります。報告セグメントだけを足すときは `segment_type = 'segment'` で絞ってください。セグメント利益は会社によって営業利益・経常利益など段階が違うので、`segment_profit_basis` を見て比べてください
+- `company_sga_expenses` の費目は会社が選んで載せたものです。小計（販売費・一般管理費など）を載せる会社もあるので、費目を足しても販管費の合計にはなりません
+- `company_text_blocks` は文章が多いので view です。読むときは `edinet_code`・`fiscal_year`・`section` で絞ってください
 
 ## 数字の検証
 
