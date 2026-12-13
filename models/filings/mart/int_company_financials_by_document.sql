@@ -62,29 +62,30 @@ items as (
     from {{ ref('financial_items') }}
 ),
 
--- 要素は書類の会計基準のものだけを使う。IFRS へ移った年の有報には日本基準の連結の値も載っているが、
--- IFRS の行に日本基準の経常利益などを混ぜない
-facts as (
+-- 有利子負債の内訳の要素。side（流動・固定・区分なし）ごとに、値のある要素のうち tier の最も小さい組を足す
+debt_items as (
+    select side, tier, element_id, accounting_standard
+    from {{ ref('interest_bearing_debt_items') }}
+),
+
+-- 対応表（financial_items・interest_bearing_debt_items）に載った要素の当期と前期の値。
+-- 対応表の *:Name は、会社独自の要素（jpcrp030000-asr_E02144-000:Name など、提出者ごとに名前空間が違う）を
+-- 名前の後ろ半分だけで引く。標準の要素は名前空間ごと一致させる。
+-- 2 つの対応表の要素を 1 回で読むので、ファクトを読むのは 1 回だけ
+fact_rows as (
     select
         f.document_id,
-        i.item,
-        i.priority,
-        i.basis,
+        case
+            when f.element_id like 'jpcrp030000-asr\_%' escape '\'
+                then '*:' || split_part(f.element_id, ':', 2)
+            else f.element_id
+        end as element_key,
+        f.unit_id,
         f.context_id like 'Prior1Year%' as is_prior,
         f.context_id not like '%NonConsolidatedMember' as is_consolidated,
-        f.numeric_value
+        f.numeric_value,
+        s.accounting_standard
     from {{ ref('mart_financial_facts') }} as f
-    -- 対応表の *:Name は、会社独自の要素（jpcrp030000-asr_E02144-000:Name など、提出者ごとに名前空間が違う）を
-    -- 名前の後ろ半分だけで引く。標準の要素は名前空間ごと一致させる
-    join items as i
-        on (
-            case
-                when f.element_id like 'jpcrp030000-asr\_%' escape '\'
-                    then '*:' || split_part(f.element_id, ':', 2)
-                else f.element_id
-            end
-        ) = i.element_id
-        and f.unit_id = i.unit_id
     left join standards as s
         on f.document_id = s.document_id
     where f.document_type_code in ('120', '130')
@@ -96,7 +97,35 @@ facts as (
         )
         and f.numeric_value is not null
         and f.document_id in (select document_id from docs)
-        and (i.accounting_standard is null or s.accounting_standard is null or i.accounting_standard = s.accounting_standard)
+        and (
+            case
+                when f.element_id like 'jpcrp030000-asr\_%' escape '\'
+                    then '*:' || split_part(f.element_id, ':', 2)
+                else f.element_id
+            end
+        ) in (
+            select element_id from items
+            union all
+            select element_id from debt_items
+        )
+),
+
+-- 要素は書類の会計基準のものだけを使う。IFRS へ移った年の有報には日本基準の連結の値も載っているが、
+-- IFRS の行に日本基準の経常利益などを混ぜない
+facts as (
+    select
+        r.document_id,
+        i.item,
+        i.priority,
+        i.basis,
+        r.is_prior,
+        r.is_consolidated,
+        r.numeric_value
+    from fact_rows as r
+    join items as i
+        on r.element_key = i.element_id
+        and r.unit_id = i.unit_id
+    where i.accounting_standard is null or r.accounting_standard is null or i.accounting_standard = r.accounting_standard
 ),
 
 -- 連結の総資産・純資産がある書類は連結、無い書類は個別の値を使う。1 書類の中で混ぜない。
@@ -105,6 +134,41 @@ doc_basis as (
     select document_id, bool_or(is_consolidated) as is_consolidated
     from facts
     where item in ('total_assets', 'net_assets') and not is_prior
+    group by document_id
+),
+
+-- 有利子負債は、借入金・コマーシャル・ペーパー・社債の要素の当期末の値を足す。リース債務・リース負債は含めない。
+-- 1 書類 × 1 要素に 1 つの値で、書類と同じ連結 / 個別のコンテキストの値を先に使う。
+-- 連結の書類では個別のコンテキストの値を使わない（提出会社だけの借入金を連結の値に混ぜない）。
+-- IFRS は同じ借入金を「有利子負債」「社債及び借入金」「借入金」「社債」のどの粒度でも書けるので、
+-- side ごとに tier の最も小さい組だけを足し、粒度の違う要素を二重に数えない
+debt_values as (
+    select
+        r.document_id,
+        d.side,
+        d.tier,
+        r.element_key,
+        arg_min(r.numeric_value, r.is_consolidated <> b.is_consolidated) as value
+    from fact_rows as r
+    join debt_items as d
+        on r.element_key = d.element_id
+        and r.accounting_standard = d.accounting_standard
+    join doc_basis as b using (document_id)
+    where r.unit_id = 'JPY'
+        and not r.is_prior
+        and (r.is_consolidated or not b.is_consolidated)
+    group by all
+),
+
+debt_tiers as (
+    select *
+    from debt_values
+    qualify tier = min(tier) over (partition by document_id, side)
+),
+
+debt as (
+    select document_id, sum(value) as interest_bearing_debt
+    from debt_tiers
     group by document_id
 ),
 
@@ -140,7 +204,7 @@ wide as (
             'net_assets', 'owners_equity', 'subscription_rights', 'non_controlling_interests',
             'cash_and_equivalents', 'operating_cash_flow', 'investing_cash_flow', 'financing_cash_flow',
             'capital_expenditure', 'depreciation', 'research_and_development_expenses',
-            'number_of_employees', 'total_issued_shares', 'basic_eps', 'bps', 'dividend_per_share'
+            'number_of_employees', 'total_issued_shares', 'basic_eps', 'bps', 'dividend_per_share', 'dividends_paid'
         ] %}
         max(value) filter (where item = '{{ item }}' and not is_prior) as {{ item }},
         {%- endfor %}
@@ -198,6 +262,7 @@ shaped as (
         w.current_liabilities,
         w.net_assets,
         e.owners_equity,
+        debt.interest_bearing_debt,
         w.cash_and_equivalents,
         w.operating_cash_flow,
         w.investing_cash_flow,
@@ -210,6 +275,7 @@ shaped as (
         w.basic_eps,
         w.bps,
         w.dividend_per_share,
+        w.dividends_paid,
         w.revenue_prior,
         w.total_assets_prior,
         e.owners_equity_prior,
@@ -223,6 +289,7 @@ shaped as (
     join equity as e using (document_id)
     join doc_basis as b using (document_id)
     left join standards as s using (document_id)
+    left join debt using (document_id)
     where d.period_end is not null
 )
 

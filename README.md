@@ -25,6 +25,8 @@
 | `filings.funds` | 1 行が 1 ファンド。投資信託・ETF などの特定有価証券のファンド名・区分・発行者 |
 | `filings.financial_facts` | 1 行が 1 要素・1 コンテキスト。有価証券報告書・半期報告書の財務データの本体 |
 | `filings.company_financials` | 1 行が 1 社・1 決算期。有報の損益・貸借対照表・キャッシュ・フローの主要な項目と営業利益率・ROE などの指標を、会計基準をまたいで統一したもの |
+| `filings.company_metrics` | 1 行が 1 社・1 決算期。`company_financials` から計算した EBITDA・フリー・キャッシュ・フロー・粗利率・流動比率・D/E レシオ・配当性向・前期比・3 年の年平均成長率・業種内の順位と、業種・上場区分 |
+| `filings.company_financial_checks` | 1 行が 1 件の検算の不一致。`company_financials` の値のうち、総資産 = 負債 + 純資産 などの検算が合わなかったもの |
 | `filings.company_financial_history` | 1 行が 1 書類。有報と訂正有報の財務の値を、EDINET で公表された日時とともに並べたもの。ある時点で公表済みだった値を引ける |
 | `filings.business_results` | 1 行が 1 書類・1 会計年度。有報の主要経営指標を会計基準をまたいで統一したもの |
 | `filings.human_capital` | 1 行が 1 書類。有報の従業員の状況・女性活躍と育児休業の指標・女性役員 |
@@ -56,6 +58,21 @@ JOIN edinet.filings.companies AS c USING (edinet_code)
 WHERE c.listing_status = '上場'
 GROUP BY c.industry
 ORDER BY median_roe DESC;
+```
+
+業種ごとに、直近の決算期の ROE の上位 3 社と、検算が合わなかった値を除いた D/E レシオを並べる:
+
+```sql
+SELECT industry, filer_name, fiscal_year, roe, roe_industry_rank, industry_companies, debt_equity_ratio
+FROM edinet.filings.company_metrics AS m
+WHERE is_latest
+  AND listing_status = '上場'
+  AND roe_industry_rank <= 3
+  AND NOT EXISTS (
+    SELECT 1 FROM edinet.filings.company_financial_checks AS c
+    WHERE c.edinet_code = m.edinet_code AND c.period_end = m.period_end
+  )
+ORDER BY industry, roe_industry_rank;
 ```
 
 2 社の売上高の推移を比べる:
@@ -175,6 +192,26 @@ ASOF LEFT JOIN history AS h
 - IFRS の会社の 2018 年度以前の有報は、連結財務諸表の本体に XBRL の要素が付いていません。売上原価・販管費・流動資産・負債・純資産・設備投資・減価償却費は NULL で、売上高・営業利益・当期純利益・総資産・自己資本・キャッシュ・フローは主要な経営指標の値です（営業利益は主要な経営指標に載せた会社だけ）
 - ROE・ROA は期首と期末の平均で割った値で、決算短信の自己資本当期純利益率と同じ計算です。期首の値と売上高の前期比の前期の値は、同じ有報に載った前期の値です。決算期を変更した年は当期と前期の月数が違うので、売上高の前期比・ROE・ROA もその月数のまま計算した値です
 - ビルドのたびに 3 つの検査を流します。総資産 = 負債 + 純資産 が成り立つこと、財務諸表の本体の値と同じ書類の「主要な経営指標等の推移」の値が一致すること、当期純利益が翌年の有報に載った前期の値と一致すること（`tests/mart_company_financials_*.sql`）。会社の記載の誤りや遡って修正した値があるので、後の 2 つは比べた値のうち一定の割合（1%・5%）を超えて食い違ったときに失敗します
+- `interest_bearing_debt`（有利子負債）は、貸借対照表の借入金・コマーシャル・ペーパー・社債の要素の合計です。リース債務・リース負債は含めません。ただし IFRS で会社が「有利子負債」の要素にリース負債を含めて書いている場合は、その額のまま使います。どの要素も無い書類は NULL で、借入の無い会社と、会社独自の要素だけで借入金を書いた会社の両方が NULL になります。銀行・保険などの金融業と米国基準の会社も NULL です。どの要素を足したかは `seeds/interest_bearing_debt_items.csv` にあります
+- `dividends_paid`（配当金の支払額）はキャッシュ・フロー計算書の値で、支出なので負の値です
+
+## 財務分析の指標の注意
+
+- `company_metrics` は `company_financials` の 1 行ごとに指標を足したものです。行の数と `edinet_code`・`period_end` の組は `company_financials` と同じです
+- 営業利益・当期純利益・1 株当たり当期純利益の前期比と 3 年の年平均成長率は、同じ会社の前の決算期の行と比べます。決算期を変更した年、間の決算期の行が無い年、比べる前の値が 0 以下の年は NULL です。売上高の前期比（`revenue_growth`）だけは、`company_financials` と同じく同じ有報に載った前期の値と比べた値です
+- 配当性向は 1 株当たり配当額 / 1 株当たり当期純利益です。配当は提出会社（個別）の値、1 株当たり当期純利益は連結の会社は連結の値なので、会社が有報に載せる配当性向（個別）とは違うことがあります
+- 業種内の順位は、証券コードのある会社の中で業種・会計年度ごとに数えます。業種と上場区分は EDINETコードリストの今の値です
+- 株価は EDINET に無いので、PER・PBR・配当利回りなどの株価を使う指標はありません
+
+## 数字の検証
+
+値の誤りには、会社が XBRL に書いた値そのものの誤り（単位の書き誤りなど）と、どの要素を何の列にするかの対応表の誤りの 2 つがあります。この 2 つを、次の 2 段で見つけます。
+
+- `company_financial_checks` に、検算が合わなかった値を 1 件 1 行で載せます。検算は、総資産 = 負債 + 純資産、売上総利益 ≦ 売上高 - 売上原価、損益計算書と「主要な経営指標等の推移」の当期純利益の一致、売上高が前後の決算期の 100 倍を超えて跳ねていないこと、有利子負債 ≦ 負債合計 の 5 つです。外れ値に見える値を使う前に、この表に載っていないかを確かめてください
+- ビルドのたびに、どれかの検算で `company_financials` の 1% を超える行が合わなくなったら失敗します（`tests/mart_company_financial_checks_within_limits.sql`）。会社の記載の誤りは毎年いくらか出ますが、対応表の誤りは多くの会社で同時に合わなくなるので、ここで止まります
+- `company_metrics` は、1 社 1 決算期 1 行であること、指標の値の範囲（流動比率・D/E レシオ・配当性向が負にならない、順位が 1 から業種の会社数まで）、会社ごとに最新の行がちょうど 1 行であることを検査します
+
+営業利益 = 売上総利益 - 販売費及び一般管理費 は検算に使いません。小売・外食の多くは不動産賃貸などの営業収入を売上総利益の後に足すので、正しい値でも合わないためです。
 
 ## 従業員・女性活躍の指標の注意
 

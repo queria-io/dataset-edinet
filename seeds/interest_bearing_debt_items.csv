@@ -1,0 +1,21 @@
+side,tier,element_id,accounting_standard
+current,1,jppfs_cor:ShortTermLoansPayable,Japan GAAP
+current,1,jppfs_cor:CommercialPapersLiabilities,Japan GAAP
+current,1,jppfs_cor:CurrentPortionOfLongTermLoansPayable,Japan GAAP
+current,1,jppfs_cor:CurrentPortionOfBonds,Japan GAAP
+current,1,jppfs_cor:CurrentPortionOfBondsWithSubscriptionRightsToShares,Japan GAAP
+non_current,1,jppfs_cor:BondsPayable,Japan GAAP
+non_current,1,jppfs_cor:ConvertibleBondTypeBondsWithSubscriptionRightsToShares,Japan GAAP
+non_current,1,jppfs_cor:LongTermLoansPayable,Japan GAAP
+current,1,jpigp_cor:InterestBearingLiabilitiesCLIFRS,IFRS
+current,2,jpigp_cor:BondsAndBorrowingsCLIFRS,IFRS
+current,3,jpigp_cor:BorrowingsCLIFRS,IFRS
+current,3,jpigp_cor:BondsPayableCLIFRS,IFRS
+non_current,1,jpigp_cor:InterestBearingLiabilitiesNCLIFRS,IFRS
+non_current,2,jpigp_cor:BondsAndBorrowingsNCLIFRS,IFRS
+non_current,3,jpigp_cor:BorrowingsNCLIFRS,IFRS
+non_current,3,jpigp_cor:BondsPayableNCLIFRS,IFRS
+unclassified,1,jpigp_cor:InterestBearingLiabilitiesLiabilitiesIFRS,IFRS
+unclassified,2,jpigp_cor:BondsAndBorrowingsLiabilitiesIFRS,IFRS
+unclassified,3,jpigp_cor:BorrowingsLiabilitiesIFRS,IFRS
+unclassified,3,jpigp_cor:BondsPayableLiabilitiesIFRS,IFRS

@@ -38,6 +38,12 @@ seeds:
     # 連結の書類では連結の値が無いときだけ使う。
     # element_id が *:Name の行は、会社独自の要素（jpcrp030000-asr_E02144-000:Name など、提出者ごとに名前空間が違う）を
     # 名前だけで引く。「主要な経営指標等の推移」の要素（*SummaryOfBusinessResults・*KeyFinancialData）に限って足す。
+    #
+    # interest_bearing_debt_items: mart_company_financials の interest_bearing_debt（有利子負債）に足す XBRL の要素。
+    # side（current = 流動、non_current = 固定、unclassified = 流動・固定に分けない表示）ごとに、値のある要素のうち
+    # tier の最も小さい組だけを足す。IFRS は同じ借入金を「有利子負債」(tier 1)・「社債及び借入金」(tier 2)・
+    # 「借入金」と「社債」(tier 3) のどの粒度でも書けるので、粒度の違う要素を二重に数えないため。
+    # リース債務・リース負債の要素は入れない（IFRS 16 の後はリースの多い業種だけ値が大きく膨らむため）。
 
 models:
   edinet:

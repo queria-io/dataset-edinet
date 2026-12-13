@@ -88,6 +88,9 @@ columns:
   - name: owners_equity
     title: 自己資本
     description: 日本基準は純資産から新株予約権と非支配株主持分を引いた額。IFRS・米国基準は親会社の所有者に帰属する持分。IFRS で個別の値の会社は資本合計
+  - name: interest_bearing_debt
+    title: 有利子負債
+    description: 貸借対照表の短期借入金・コマーシャル・ペーパー・1 年内返済予定の長期借入金・社債（1 年内償還予定を含む）・長期借入金の合計。リース債務は含めない。IFRS は「有利子負債」「社債及び借入金」「借入金」「社債」のうち会社が使った粒度の要素を足すので、会社が「有利子負債」にリース負債を含めていればその額も含む。どの要素も無い書類（借入の無い会社と、会社独自の要素だけで書いた会社の両方）は NULL。米国基準は NULL
   - name: cash_and_equivalents
     title: 現金及び現金同等物の期末残高
   - name: operating_cash_flow
@@ -119,6 +122,9 @@ columns:
   - name: dividend_per_share
     title: 1株当たり配当額
     description: 提出会社の当期の年間配当額
+  - name: dividends_paid
+    title: 配当金の支払額
+    description: キャッシュ・フロー計算書の親会社の株主への配当金の支払額で、支出は負の値。IFRS で親会社の所有者への配当の要素が無い会社は配当金の支払額の要素の値。米国基準は NULL
   - name: operating_margin
     title: 営業利益率
     description: operating_income / revenue

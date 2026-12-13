@@ -115,3 +115,6 @@ bps,1,jpcrp_cor:EquityToAssetRatioIFRSSummaryOfBusinessResults,JPYPerShares,doc,
 bps,2,jpcrp_cor:EquityAttributableToOwnersOfParentPerShareUSGAAPSummaryOfBusinessResults,JPYPerShares,doc,US GAAP
 bps,3,jpcrp_cor:NetAssetsPerShareSummaryOfBusinessResults,JPYPerShares,doc,Japan GAAP
 dividend_per_share,1,jpcrp_cor:DividendPaidPerShareSummaryOfBusinessResults,JPYPerShares,company,
+dividends_paid,1,jpigp_cor:DividendsPaidToOwnersOfParentFinCFIFRS,JPY,doc,IFRS
+dividends_paid,2,jpigp_cor:DividendsPaidFinCFIFRS,JPY,doc,IFRS
+dividends_paid,3,jppfs_cor:CashDividendsPaidFinCF,JPY,doc,Japan GAAP
