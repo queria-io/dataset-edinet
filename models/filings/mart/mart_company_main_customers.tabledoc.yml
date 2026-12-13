@@ -1,0 +1,60 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title:
+  ja: EDINET 主要な顧客ごとの情報
+  en: EDINET major customers
+description:
+  ja: |-
+    有価証券報告書のセグメント情報にある「主要な顧客ごとの情報」を、1 書類 × 1 顧客 1 行にまとめたテーブルです。売上高の 10% 以上を占める顧客と、その売上高を見るときに使います。
+
+    - 書類は `company_financials` と同じで、決算期ごとに最後に提出した有報の当期の表です
+    - 該当する顧客が無く記載を省いた会社や、表にしていない会社は行がありません
+    - 有報の表は会社ごとに列の並びが違います。見出しの文字（「顧客の氏名又は名称」「売上高」「関連するセグメント名」など）で列を選んでいます
+    - 売上高は円です。有報の単位（千円・百万円）を見出しや表の上の行から読んで円にしています
+    - 売上高に占める割合は、有報に割合の列があるときだけ `reported_revenue_ratio` に入れています（0.12 なら 12%）
+  en: |-
+    The major customers information in the segment notes of annual securities reports, one row per document and customer. Use it to see the customers that account for 10% or more of revenue and the revenue from each.
+
+    - Documents are the same as in `company_financials`: the current-period table in the last annual report submitted for each fiscal period.
+    - Companies that omit it because no customer reaches the threshold, or that do not write it as a table, have no rows.
+    - The column layout differs by company. Columns are chosen by the words in their headings (customer name, revenue, related segment and so on).
+    - Revenue is in yen, converted from the unit given in the headings or the row above the table.
+    - `reported_revenue_ratio` is filled only when the report has a ratio column (0.12 means 12%).
+primary_key: [edinet_code, period_end, line_number]
+sources: [disclosure2]
+columns:
+  - name: edinet_code
+    title: 提出者EDINETコード
+    description: companies と結合でき、業種や上場区分を取得できる
+  - name: securities_code
+    title: 提出者証券コード
+  - name: legal_entity_number
+    title: 提出者法人番号
+    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    entity: corporate_number
+  - name: filer_name
+    title: 提出者名
+  - name: fiscal_year
+    title: 会計年度
+    description: period_end の年
+  - name: period_end
+    title: 当期会計期間（至）
+  - name: line_number
+    title: 行の番号
+    description: 書類の顧客の表を上から数えた番号（1 から）
+  - name: customer_name
+    title: 顧客の氏名又は名称
+    description: 有報の表の文字列のまま（改行は空白、末尾の注記番号は外している）
+  - name: revenue
+    title: 売上高
+    description: その顧客への当期の売上高（円）
+  - name: segment_name
+    title: 関連するセグメント名
+  - name: reported_revenue_ratio
+    title: 売上高に占める割合
+    description: 有報に割合の列があるときだけ。0〜1
+  - name: document_id
+    title: 書類管理番号
+    description: 値を取った有報。documents / financial_facts と結合できる
+  - name: source_url
+    title: 出典 URL
+    description: EDINET の書類の閲覧ページ

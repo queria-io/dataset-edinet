@@ -9,7 +9,7 @@
 | 書類一覧 API（documents.json、Version 2） | `filings.documents` |
 | EDINETコードリスト（EdinetcodeDlInfo.csv） | `filings.companies` |
 | ファンドコードリスト（FundcodeDlInfo.csv） | `filings.funds` |
-| 書類取得 API（type=1 の XBRL） | `filings.financial_facts`・`filings.company_financials`・`filings.company_financials_semiannual`・`filings.business_results`・`filings.human_capital`・`filings.company_profiles`・`filings.affiliated_entities`・`filings.company_segments`・`filings.company_sga_expenses`・`filings.company_major_shareholders`・`filings.company_cross_shareholdings`・`filings.company_text_blocks` |
+| 書類取得 API（type=1 の XBRL） | `filings.financial_facts`・`filings.company_financials`・`filings.company_financials_semiannual`・`filings.business_results`・`filings.human_capital`・`filings.company_profiles`・`filings.affiliated_entities`・`filings.company_segments`・`filings.company_sga_expenses`・`filings.company_major_shareholders`・`filings.company_cross_shareholdings`・`filings.company_text_blocks`・`filings.company_facilities`・`filings.company_main_customers` |
 | EDINET タクソノミ（金融庁） | `filings.financial_facts` の項目名 |
 
 - [EDINET の利用規約](https://disclosure2.edinet-fsa.go.jp/)に従います
@@ -39,6 +39,8 @@
 | `filings.company_major_shareholders` | 1 行が 1 社・1 決算期・1 株主。有報の大株主の状況（氏名又は名称・住所・所有株式数・持株比率） |
 | `filings.company_cross_shareholdings` | 1 行が 1 社・1 決算期・1 銘柄。有報の株式の保有状況のうち、純投資目的以外の投資株式（特定投資株式・みなし保有株式）の銘柄・株式数・貸借対照表計上額・保有目的 |
 | `filings.company_text_blocks` | 1 行が 1 社・1 決算期・1 記載事項。有報の事業の内容・事業等のリスク・経営者による分析などの本文（HTML とタグを外した文字列） |
+| `filings.company_facilities` | 1 行が 1 社・1 決算期・表の 1 行。有報の主要な設備の状況（事業所名・所在地・設備の内容・科目ごとの帳簿価額・土地の面積・従業員数） |
+| `filings.company_main_customers` | 1 行が 1 社・1 決算期・1 顧客。有報のセグメント情報にある主要な顧客ごとの情報（顧客の名称・売上高・関連するセグメント） |
 
 テーブルの結合:
 
@@ -216,6 +218,7 @@ ASOF LEFT JOIN history AS h
 - `company_segments`・`company_sga_expenses`・`company_major_shareholders`・`company_cross_shareholdings`・`company_text_blocks` は、`company_financials` と同じ書類（決算期ごとに最後に提出した有報）から作っています。`edinet_code` と `period_end` で `company_financials` と結合できます
 - `company_segments` には、報告セグメントの行のほかに、報告セグメントの合計・その他・調整額・合計の行があります。報告セグメントだけを足すときは `segment_type = 'segment'` で絞ってください。セグメント利益は会社によって営業利益・経常利益など段階が違うので、`segment_profit_basis` を見て比べてください
 - `company_sga_expenses` の費目は会社が選んで載せたものです。小計（販売費・一般管理費など）を載せる会社もあるので、費目を足しても販管費の合計にはなりません
+- `company_facilities` と `company_main_customers` は、有報の本文の表（HTML）を読んで列に分けたものです。表の列の並びは会社ごとに違うので、見出しの文字で列を選んでいます。会社独自の書き方の表は列がずれたり空になったりするので、大事な値は `source_url` の有報と見比べてください
 - `company_text_blocks` は文章が多いので view です。読むときは `edinet_code`・`fiscal_year`・`section` で絞ってください
 
 ## 数字の検証
