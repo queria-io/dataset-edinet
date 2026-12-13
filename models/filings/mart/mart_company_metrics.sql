@@ -48,51 +48,6 @@ flagged as (
     from ordered
 ),
 
--- 財務の健全性スコア（Queria 独自の配点）。安全性・収益性・キャッシュ・推移の 4 つを 25 点ずつ、計 0〜100 点。
--- 3 期の推移は、直近 3 期が欠けずに続いているときだけ見る
-scored as (
-    select
-        *,
-        case when total_assets is not null and net_assets is not null then
-            -- 安全性: 自己資本比率。債務超過は 0 点
-            case
-                when net_assets < 0 then 0
-                when equity_ratio >= 0.6 then 25
-                when equity_ratio >= 0.4 then 20
-                when equity_ratio >= 0.2 then 12
-                when equity_ratio >= 0 then 5
-                else 0
-            end
-            -- 収益性: 営業利益率。営業利益が無い会社（銀行など）は中間の 12 点
-            + case
-                when operating_margin >= 0.15 then 25
-                when operating_margin >= 0.08 then 20
-                when operating_margin >= 0.03 then 14
-                when operating_margin >= 0 then 8
-                when operating_margin < 0 then 0
-                else 12
-            end
-            -- キャッシュ: 営業 CF が正、フリー CF が正、3 期続けて営業 CF が正
-            + case when operating_cash_flow > 0 then 10 else 0 end
-            + case when operating_cash_flow + investing_cash_flow > 0 then 8 else 0 end
-            + case
-                when has_2y and operating_cash_flow > 0 and operating_cash_flow_prior > 0 and operating_cash_flow_2y > 0
-                    then 7
-                else 0
-            end
-            -- 推移: 売上高の前期比、純資産の増加、3 期続けて純資産が増加
-            + case
-                when revenue_growth >= 0.05 then 10
-                when revenue_growth >= 0 then 7
-                when revenue_growth >= -0.05 then 3
-                else 0
-            end
-            + case when has_prior and net_assets > net_assets_prior then 8 else 0 end
-            + case when has_2y and net_assets > net_assets_prior and net_assets_prior > net_assets_2y then 7 else 0 end
-        end as health_score
-    from flagged
-),
-
 metrics as (
     select
         edinet_code,
@@ -109,14 +64,6 @@ metrics as (
         revenue,
         operating_income,
         net_income,
-        health_score,
-        case
-            when health_score >= 80 then 'A'
-            when health_score >= 60 then 'B'
-            when health_score >= 40 then 'C'
-            when health_score >= 20 then 'D'
-            when health_score >= 0 then 'E'
-        end as health_rank,
         operating_income + depreciation as ebitda,
         operating_cash_flow + investing_cash_flow as free_cash_flow,
         interest_bearing_debt - cash_and_equivalents as net_debt,
@@ -157,7 +104,7 @@ metrics as (
         securities_code is not null and industry is not null as is_ranked,
         document_id,
         source_url
-    from scored
+    from flagged
 )
 
 select

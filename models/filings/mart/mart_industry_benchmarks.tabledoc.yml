@@ -29,7 +29,7 @@ columns:
     description: company_metrics の fiscal_year（決算期の末日の年）
   - name: metric
     title: 指標
-    description: company_metrics の列の名前（operating_margin・roe・health_score など）
+    description: company_metrics の列の名前（operating_margin・roe など）
     dimension: categorical
   - name: companies
     title: 会社数

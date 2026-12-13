@@ -7,7 +7,7 @@
     'gross_margin', 'operating_margin', 'net_margin', 'sga_ratio', 'rnd_ratio',
     'roe', 'roa', 'equity_ratio', 'asset_turnover', 'current_ratio', 'debt_equity_ratio',
     'payout_ratio', 'dividend_on_equity', 'revenue_growth', 'operating_income_growth',
-    'net_income_growth', 'revenue_cagr_3y', 'health_score',
+    'net_income_growth', 'revenue_cagr_3y',
 ] %}
 
 with listed as (

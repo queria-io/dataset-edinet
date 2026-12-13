@@ -26,7 +26,7 @@
 | `filings.financial_facts` | 1 行が 1 要素・1 コンテキスト。有価証券報告書・半期報告書の財務データの本体 |
 | `filings.company_financials` | 1 行が 1 社・1 決算期。有報の損益・貸借対照表・キャッシュ・フローの主要な項目と営業利益率・ROE などの指標を、会計基準をまたいで統一したもの |
 | `filings.company_financials_semiannual` | 1 行が 1 社・1 中間期。半期報告書の同じ項目を `company_financials` と同じ列にまとめたもの（ROE・ROA は無し） |
-| `filings.company_metrics` | 1 行が 1 社・1 決算期。`company_financials` から計算した EBITDA・フリー・キャッシュ・フロー・粗利率・販管費率・流動比率・D/E レシオ・配当性向・DOE・前期比・3 年の年平均成長率・財務健全性スコア・業種内の順位と、業種・上場区分 |
+| `filings.company_metrics` | 1 行が 1 社・1 決算期。`company_financials` から計算した EBITDA・フリー・キャッシュ・フロー・粗利率・販管費率・流動比率・D/E レシオ・配当性向・DOE・前期比・3 年の年平均成長率・業種内の順位と、業種・上場区分 |
 | `filings.industry_benchmarks` | 1 行が 1 業種・1 会計年度・1 指標。`company_metrics` の指標の業種内の四分位数と中央値 |
 | `filings.company_financial_checks` | 1 行が 1 件の検算の不一致。`company_financials` の値のうち、総資産 = 負債 + 純資産 などの検算が合わなかったもの |
 | `filings.company_financial_history` | 1 行が 1 書類。有報と訂正有報の財務の値を、EDINET で公表された日時とともに並べたもの。ある時点で公表済みだった値を引ける |
@@ -212,7 +212,6 @@ ASOF LEFT JOIN history AS h
 - 配当性向は 1 株当たり配当額 / 1 株当たり当期純利益です。配当は提出会社（個別）の値、1 株当たり当期純利益は連結の会社は連結の値なので、会社が有報に載せる配当性向（個別）とは違うことがあります
 - 業種内の順位は、証券コードのある会社の中で業種・会計年度ごとに数えます。業種と上場区分は EDINETコードリストの今の値です
 - 株価は EDINET に無いので、PER・PBR・配当利回りなどの株価を使う指標は計算していません。会社が有報の「主要な経営指標等の推移」に書いた期末の PER は、`company_financials` の `reported_per` にあります
-- 財務健全性スコア（`health_score`）は、安全性（自己資本比率）・収益性（営業利益率）・キャッシュ（営業・フリー・キャッシュ・フロー）・推移（売上高と純資産）を 25 点ずつで足した 0〜100 の点数で、`health_rank` はそれを A〜E の 5 段階にしたものです。規則は `company_metrics` の列の説明にあります。銀行・保険などの金融業は自己資本比率が低く出るので、他の業種と同じ物差しでは比べられません
 - `industry_benchmarks` は、`company_metrics` の指標を業種・会計年度ごとに集計した四分位数です。会社の値と同じ業種・会計年度の行を並べると、業種の中での位置がわかります
 - `company_segments`・`company_sga_expenses`・`company_major_shareholders`・`company_cross_shareholdings`・`company_text_blocks` は、`company_financials` と同じ書類（決算期ごとに最後に提出した有報）から作っています。`edinet_code` と `period_end` で `company_financials` と結合できます
 - `company_segments` には、報告セグメントの行のほかに、報告セグメントの合計・その他・調整額・合計の行があります。報告セグメントだけを足すときは `segment_type = 'segment'` で絞ってください。セグメント利益は会社によって営業利益・経常利益など段階が違うので、`segment_profit_basis` を見て比べてください
