@@ -1,0 +1,57 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title:
+  ja: EDINET 大株主の状況
+  en: EDINET major shareholders
+description:
+  ja: |-
+    有価証券報告書の「大株主の状況」を、1 書類 × 1 株主 1 行にまとめたテーブルです。上位の株主と持株比率を会社ごと・年ごとに見るときに使います。
+
+    - 書類は `company_financials` と同じで、決算期ごとに最後に提出した有報の期末時点の表です
+    - `rank` は有報の表の上からの順番です。多くの会社は所有株式数の多い順に 10 名を載せています
+    - 持株比率は、発行済株式（自己株式を除く）の総数に対する割合です（0.05 なら 5%）
+    - 氏名又は名称・住所は有報の表の文字列のままです（「㈱」と「株式会社」の違いなどもそのまま）。改行は空白にしています
+  en: |-
+    The major shareholders table in annual securities reports, one row per document and shareholder. Use it to see the top shareholders and their stakes by company and year.
+
+    - Documents are the same as in `company_financials`: the table as of the fiscal year end in the last annual report submitted for each fiscal period.
+    - `rank` is the order in the report's table, from the top. Most companies list the 10 largest holders by number of shares.
+    - The shareholding ratio is the share of issued shares excluding treasury shares (0.05 means 5%).
+    - Names and addresses are the text of the report's table as written. Line breaks are replaced by spaces.
+primary_key: [edinet_code, period_end, rank]
+sources: [disclosure2]
+columns:
+  - name: edinet_code
+    title: 提出者EDINETコード
+    description: companies と結合でき、業種や上場区分を取得できる
+  - name: securities_code
+    title: 提出者証券コード
+  - name: legal_entity_number
+    title: 提出者法人番号
+    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    entity: corporate_number
+  - name: filer_name
+    title: 提出者名
+  - name: fiscal_year
+    title: 会計年度
+    description: period_end の年
+  - name: period_end
+    title: 当期会計期間（至）
+  - name: rank
+    title: 順番
+    description: 有報の大株主の表の上からの順番（1 から）
+  - name: shareholder_name
+    title: 氏名又は名称
+  - name: shareholder_address
+    title: 住所
+  - name: shares_held
+    title: 所有株式数
+    description: 株
+  - name: shareholding_ratio
+    title: 持株比率
+    description: 発行済株式（自己株式を除く）の総数に対する所有株式数の割合。0〜1
+  - name: document_id
+    title: 書類管理番号
+    description: 値を取った有報。documents / financial_facts と結合できる
+  - name: source_url
+    title: 出典 URL
+    description: EDINET の書類の閲覧ページ

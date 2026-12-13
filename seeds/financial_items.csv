@@ -118,3 +118,81 @@ dividend_per_share,1,jpcrp_cor:DividendPaidPerShareSummaryOfBusinessResults,JPYP
 dividends_paid,1,jpigp_cor:DividendsPaidToOwnersOfParentFinCFIFRS,JPY,doc,IFRS
 dividends_paid,2,jpigp_cor:DividendsPaidFinCFIFRS,JPY,doc,IFRS
 dividends_paid,3,jppfs_cor:CashDividendsPaidFinCF,JPY,doc,Japan GAAP
+comprehensive_income,1,jppfs_cor:ComprehensiveIncome,JPY,doc,Japan GAAP
+comprehensive_income,2,jpigp_cor:ComprehensiveIncomeIFRS,JPY,doc,IFRS
+comprehensive_income,3,jpcrp_cor:ComprehensiveIncomeSummaryOfBusinessResults,JPY,doc,
+non_operating_income,1,jppfs_cor:NonOperatingIncome,JPY,doc,Japan GAAP
+non_operating_expenses,1,jppfs_cor:NonOperatingExpenses,JPY,doc,Japan GAAP
+interest_income,1,jppfs_cor:InterestIncomeNOI,JPY,doc,Japan GAAP
+interest_income,2,jppfs_cor:InterestAndDividendsIncomeNOI,JPY,doc,Japan GAAP
+interest_expenses,1,jppfs_cor:InterestExpensesNOE,JPY,doc,Japan GAAP
+finance_income,1,jpigp_cor:FinanceIncomeIFRS,JPY,doc,IFRS
+finance_costs,1,jpigp_cor:FinanceCostsIFRS,JPY,doc,IFRS
+extraordinary_income,1,jppfs_cor:ExtraordinaryIncome,JPY,doc,Japan GAAP
+extraordinary_loss,1,jppfs_cor:ExtraordinaryLoss,JPY,doc,Japan GAAP
+income_taxes,1,jppfs_cor:IncomeTaxes,JPY,doc,Japan GAAP
+income_taxes,2,jpigp_cor:IncomeTaxExpenseIFRS,JPY,doc,IFRS
+impairment_loss,1,jppfs_cor:ImpairmentLossEL,JPY,doc,Japan GAAP
+impairment_loss,2,jpigp_cor:ImpairmentLossesPLIFRS,JPY,doc,IFRS
+impairment_loss,3,jpigp_cor:ImpairmentLossesOnFixedAssetsPLIFRS,JPY,doc,IFRS
+noncurrent_assets,1,jppfs_cor:NoncurrentAssets,JPY,doc,Japan GAAP
+noncurrent_assets,2,jpigp_cor:NonCurrentAssetsIFRS,JPY,doc,IFRS
+property_plant_and_equipment,1,jppfs_cor:PropertyPlantAndEquipment,JPY,doc,Japan GAAP
+property_plant_and_equipment,2,jpigp_cor:PropertyPlantAndEquipmentIFRS,JPY,doc,IFRS
+land,1,jppfs_cor:Land,JPY,doc,Japan GAAP
+buildings_and_structures,1,jppfs_cor:BuildingsAndStructuresNet,JPY,doc,Japan GAAP
+construction_in_progress,1,jppfs_cor:ConstructionInProgress,JPY,doc,Japan GAAP
+intangible_assets,1,jppfs_cor:IntangibleAssets,JPY,doc,Japan GAAP
+intangible_assets,2,jpigp_cor:IntangibleAssetsIFRS,JPY,doc,IFRS
+goodwill,1,jppfs_cor:Goodwill,JPY,doc,Japan GAAP
+goodwill,2,jpigp_cor:GoodwillIFRS,JPY,doc,IFRS
+software,1,jppfs_cor:Software,JPY,doc,Japan GAAP
+investment_securities,1,jppfs_cor:InvestmentSecurities,JPY,doc,Japan GAAP
+trade_receivables,1,jppfs_cor:NotesAndAccountsReceivableTradeAndContractAssets,JPY,doc,Japan GAAP
+trade_receivables,2,jppfs_cor:NotesAndAccountsReceivableTrade,JPY,doc,Japan GAAP
+trade_receivables,3,jppfs_cor:AccountsReceivableTradeAndContractAssets,JPY,doc,Japan GAAP
+trade_receivables,4,jppfs_cor:AccountsReceivableTrade,JPY,doc,Japan GAAP
+trade_receivables,5,jpigp_cor:TradeAndOtherReceivablesCAIFRS,JPY,doc,IFRS
+deferred_tax_assets,1,jppfs_cor:DeferredTaxAssets,JPY,doc,Japan GAAP
+deferred_tax_assets,2,jpigp_cor:DeferredTaxAssetsIFRS,JPY,doc,IFRS
+noncurrent_liabilities,1,jppfs_cor:NoncurrentLiabilities,JPY,doc,Japan GAAP
+noncurrent_liabilities,2,jpigp_cor:NonCurrentLabilitiesIFRS,JPY,doc,IFRS
+trade_payables,1,jppfs_cor:NotesAndAccountsPayableTrade,JPY,doc,Japan GAAP
+trade_payables,2,jppfs_cor:AccountsPayableTrade,JPY,doc,Japan GAAP
+trade_payables,3,jpigp_cor:TradeAndOtherPayablesCLIFRS,JPY,doc,IFRS
+short_term_loans,1,jppfs_cor:ShortTermLoansPayable,JPY,doc,Japan GAAP
+commercial_papers,1,jppfs_cor:CommercialPapersLiabilities,JPY,doc,Japan GAAP
+current_portion_of_long_term_loans,1,jppfs_cor:CurrentPortionOfLongTermLoansPayable,JPY,doc,Japan GAAP
+current_portion_of_bonds,1,jppfs_cor:CurrentPortionOfBonds,JPY,doc,Japan GAAP
+bonds_payable,1,jppfs_cor:BondsPayable,JPY,doc,Japan GAAP
+long_term_loans,1,jppfs_cor:LongTermLoansPayable,JPY,doc,Japan GAAP
+lease_liabilities_current,1,jppfs_cor:LeaseObligationsCL,JPY,doc,Japan GAAP
+lease_liabilities_current,2,jpigp_cor:LeaseLiabilitiesCLIFRS,JPY,doc,IFRS
+lease_liabilities_noncurrent,1,jppfs_cor:LeaseObligationsNCL,JPY,doc,Japan GAAP
+lease_liabilities_noncurrent,2,jpigp_cor:LeaseLiabilitiesNCLIFRS,JPY,doc,IFRS
+deferred_tax_liabilities,1,jppfs_cor:DeferredTaxLiabilities,JPY,doc,Japan GAAP
+deferred_tax_liabilities,2,jpigp_cor:DeferredTaxLiabilitiesIFRS,JPY,doc,IFRS
+net_defined_benefit_liability,1,jppfs_cor:NetDefinedBenefitLiability,JPY,doc,Japan GAAP
+net_defined_benefit_liability,2,jpigp_cor:RetirementBenefitLiabilityNCLIFRS,JPY,doc,IFRS
+capital_stock,1,jppfs_cor:CapitalStock,JPY,doc,Japan GAAP
+capital_stock,2,jpigp_cor:ShareCapitalIFRS,JPY,doc,IFRS
+capital_surplus,1,jppfs_cor:CapitalSurplus,JPY,doc,Japan GAAP
+capital_surplus,2,jpigp_cor:CapitalSurplusIFRS,JPY,doc,IFRS
+retained_earnings,1,jppfs_cor:RetainedEarnings,JPY,doc,Japan GAAP
+retained_earnings,2,jpigp_cor:RetainedEarningsIFRS,JPY,doc,IFRS
+treasury_stock,1,jppfs_cor:TreasuryStock,JPY,doc,Japan GAAP
+treasury_stock,2,jpigp_cor:TreasurySharesIFRS,JPY,doc,IFRS
+exchange_effect_on_cash,1,jppfs_cor:EffectOfExchangeRateChangeOnCashAndCashEquivalents,JPY,doc,Japan GAAP
+exchange_effect_on_cash,2,jpigp_cor:EffectOfExchangeRateChangesOnCashAndCashEquivalentsIFRS,JPY,doc,IFRS
+purchase_of_intangible_assets,1,jppfs_cor:PurchaseOfIntangibleAssetsInvCF,JPY,doc,Japan GAAP
+purchase_of_intangible_assets,2,jpigp_cor:PurchaseOfIntangibleAssetsInvCFIFRS,JPY,doc,IFRS
+diluted_eps,1,jpcrp_cor:DilutedEarningsPerShareSummaryOfBusinessResults,JPYPerShares,doc,
+diluted_eps,2,jpcrp_cor:DilutedEarningsLossPerShareIFRSSummaryOfBusinessResults,JPYPerShares,doc,
+interim_dividend_per_share,1,jpcrp_cor:InterimDividendPaidPerShareSummaryOfBusinessResults,JPYPerShares,company,
+reported_payout_ratio,1,jpcrp_cor:PayoutRatioSummaryOfBusinessResults,pure,company,
+reported_roe,1,jpcrp_cor:RateOfReturnOnEquitySummaryOfBusinessResults,pure,doc,
+reported_roe,2,jpcrp_cor:RateOfReturnOnEquityIFRSSummaryOfBusinessResults,pure,doc,
+reported_equity_ratio,1,jpcrp_cor:EquityToAssetRatioSummaryOfBusinessResults,pure,doc,
+reported_equity_ratio,2,jpcrp_cor:RatioOfOwnersEquityToGrossAssetsIFRSSummaryOfBusinessResults,pure,doc,
+reported_per,1,jpcrp_cor:PriceEarningsRatioSummaryOfBusinessResults,pure,doc,
+reported_per,2,jpcrp_cor:PriceEarningsRatioIFRSSummaryOfBusinessResults,pure,doc,

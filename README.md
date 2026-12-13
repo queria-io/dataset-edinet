@@ -9,7 +9,7 @@
 | 書類一覧 API（documents.json、Version 2） | `filings.documents` |
 | EDINETコードリスト（EdinetcodeDlInfo.csv） | `filings.companies` |
 | ファンドコードリスト（FundcodeDlInfo.csv） | `filings.funds` |
-| 書類取得 API（type=1 の XBRL） | `filings.financial_facts`・`filings.company_financials`・`filings.business_results`・`filings.human_capital`・`filings.company_profiles`・`filings.affiliated_entities` |
+| 書類取得 API（type=1 の XBRL） | `filings.financial_facts`・`filings.company_financials`・`filings.company_financials_semiannual`・`filings.business_results`・`filings.human_capital`・`filings.company_profiles`・`filings.affiliated_entities`・`filings.company_segments`・`filings.company_sga_expenses`・`filings.company_major_shareholders`・`filings.company_cross_shareholdings`・`filings.company_text_blocks` |
 | EDINET タクソノミ（金融庁） | `filings.financial_facts` の項目名 |
 
 - [EDINET の利用規約](https://disclosure2.edinet-fsa.go.jp/)に従います
@@ -25,13 +25,20 @@
 | `filings.funds` | 1 行が 1 ファンド。投資信託・ETF などの特定有価証券のファンド名・区分・発行者 |
 | `filings.financial_facts` | 1 行が 1 要素・1 コンテキスト。有価証券報告書・半期報告書の財務データの本体 |
 | `filings.company_financials` | 1 行が 1 社・1 決算期。有報の損益・貸借対照表・キャッシュ・フローの主要な項目と営業利益率・ROE などの指標を、会計基準をまたいで統一したもの |
-| `filings.company_metrics` | 1 行が 1 社・1 決算期。`company_financials` から計算した EBITDA・フリー・キャッシュ・フロー・粗利率・流動比率・D/E レシオ・配当性向・前期比・3 年の年平均成長率・業種内の順位と、業種・上場区分 |
+| `filings.company_financials_semiannual` | 1 行が 1 社・1 中間期。半期報告書の同じ項目を `company_financials` と同じ列にまとめたもの（ROE・ROA は無し） |
+| `filings.company_metrics` | 1 行が 1 社・1 決算期。`company_financials` から計算した EBITDA・フリー・キャッシュ・フロー・粗利率・販管費率・流動比率・D/E レシオ・配当性向・DOE・前期比・3 年の年平均成長率・業種内の順位と、業種・上場区分 |
+| `filings.industry_benchmarks` | 1 行が 1 業種・1 会計年度・1 指標。`company_metrics` の指標の業種内の四分位数と中央値 |
 | `filings.company_financial_checks` | 1 行が 1 件の検算の不一致。`company_financials` の値のうち、総資産 = 負債 + 純資産 などの検算が合わなかったもの |
 | `filings.company_financial_history` | 1 行が 1 書類。有報と訂正有報の財務の値を、EDINET で公表された日時とともに並べたもの。ある時点で公表済みだった値を引ける |
 | `filings.business_results` | 1 行が 1 書類・1 会計年度。有報の主要経営指標を会計基準をまたいで統一したもの |
 | `filings.human_capital` | 1 行が 1 書類。有報の従業員の状況・女性活躍と育児休業の指標・女性役員 |
 | `filings.affiliated_entities` | 1 行が 1 書類・1 関係会社。有報の関係会社の状況（親会社・連結子会社・持分法適用関連会社などの名称・住所・資本金・事業・議決権の所有割合・関係内容） |
 | `filings.company_profiles` | 1 行が 1 書類。有報の表紙（会社名・英訳名・本店の所在の場所・電話番号・最寄りの連絡場所）と連結子会社の数・研究開発費 |
+| `filings.company_segments` | 1 行が 1 社・1 決算期・1 セグメント。有報のセグメント情報（売上高・セグメント利益・資産・減価償却費・設備投資・従業員数）と、調整額・合計の行 |
+| `filings.company_sga_expenses` | 1 行が 1 社・1 決算期・1 費目。有報の販売費及び一般管理費のうち主要な費目と金額 |
+| `filings.company_major_shareholders` | 1 行が 1 社・1 決算期・1 株主。有報の大株主の状況（氏名又は名称・住所・所有株式数・持株比率） |
+| `filings.company_cross_shareholdings` | 1 行が 1 社・1 決算期・1 銘柄。有報の株式の保有状況のうち、純投資目的以外の投資株式（特定投資株式・みなし保有株式）の銘柄・株式数・貸借対照表計上額・保有目的 |
+| `filings.company_text_blocks` | 1 行が 1 社・1 決算期・1 記載事項。有報の事業の内容・事業等のリスク・経営者による分析などの本文（HTML とタグを外した文字列） |
 
 テーブルの結合:
 
@@ -192,8 +199,11 @@ ASOF LEFT JOIN history AS h
 - IFRS の会社の 2018 年度以前の有報は、連結財務諸表の本体に XBRL の要素が付いていません。売上原価・販管費・流動資産・負債・純資産・設備投資・減価償却費は NULL で、売上高・営業利益・当期純利益・総資産・自己資本・キャッシュ・フローは主要な経営指標の値です（営業利益は主要な経営指標に載せた会社だけ）
 - ROE・ROA は期首と期末の平均で割った値で、決算短信の自己資本当期純利益率と同じ計算です。期首の値と売上高の前期比の前期の値は、同じ有報に載った前期の値です。決算期を変更した年は当期と前期の月数が違うので、売上高の前期比・ROE・ROA もその月数のまま計算した値です
 - ビルドのたびに 3 つの検査を流します。総資産 = 負債 + 純資産 が成り立つこと、財務諸表の本体の値と同じ書類の「主要な経営指標等の推移」の値が一致すること、当期純利益が翌年の有報に載った前期の値と一致すること（`tests/mart_company_financials_*.sql`）。会社の記載の誤りや遡って修正した値があるので、後の 2 つは比べた値のうち一定の割合（1%・5%）を超えて食い違ったときに失敗します
-- `interest_bearing_debt`（有利子負債）は、貸借対照表の借入金・コマーシャル・ペーパー・社債の要素の合計です。リース債務・リース負債は含めません。ただし IFRS で会社が「有利子負債」の要素にリース負債を含めて書いている場合は、その額のまま使います。どの要素も無い書類は NULL で、借入の無い会社と、会社独自の要素だけで借入金を書いた会社の両方が NULL になります。銀行・保険などの金融業と米国基準の会社も NULL です。どの要素を足したかは `seeds/interest_bearing_debt_items.csv` にあります
+- `interest_bearing_debt`（有利子負債）は、貸借対照表の借入金・コマーシャル・ペーパー・社債の要素の合計です。リース債務・リース負債は含めません。ただし IFRS で会社が「有利子負債」の要素にリース負債を含めて書いている場合は、その額のまま使います。どの要素も無い書類は NULL で、借入の無い会社と、会社独自の要素だけで借入金を書いた会社の両方が NULL になります。銀行・保険などの金融業と米国基準の会社も NULL です。どの要素を足したかは `seeds/summed_items.csv` にあります
 - `dividends_paid`（配当金の支払額）はキャッシュ・フロー計算書の値で、支出なので負の値です
+- 棚卸資産（`inventories`）は、日本基準で「棚卸資産」の合計を書いていない会社は、商品及び製品・仕掛品・原材料及び貯蔵品・販売用不動産などの内訳を足した値です。どの要素を足したかは `seeds/summed_items.csv` にあります
+- `reported_roe`・`reported_equity_ratio`・`reported_per`・`reported_payout_ratio` は、会社が「主要な経営指標等の推移」に書いた値をそのまま載せたものです（比率は 0.136 のような小数）。`roe`・`equity_ratio` はこのデータセットで計算した値で、計算の仕方が違うので一致しないことがあります
+- `company_financials_semiannual` の期間は事業年度の期首から中間期の末日まで（`period_end`）の 6 か月で、`fiscal_year` と `fiscal_period_end` はその中間期が属する事業年度です。売上高の前期比は、同じ半期報告書に載った前年の中間期と比べた値です。上場会社の半期報告書は 2024 年 4 月以降に始まった事業年度からで、それより前の中間期は四半期報告書にあり、含みません
 
 ## 財務分析の指標の注意
 
@@ -201,7 +211,12 @@ ASOF LEFT JOIN history AS h
 - 営業利益・当期純利益・1 株当たり当期純利益の前期比と 3 年の年平均成長率は、同じ会社の前の決算期の行と比べます。決算期を変更した年、間の決算期の行が無い年、比べる前の値が 0 以下の年は NULL です。売上高の前期比（`revenue_growth`）だけは、`company_financials` と同じく同じ有報に載った前期の値と比べた値です
 - 配当性向は 1 株当たり配当額 / 1 株当たり当期純利益です。配当は提出会社（個別）の値、1 株当たり当期純利益は連結の会社は連結の値なので、会社が有報に載せる配当性向（個別）とは違うことがあります
 - 業種内の順位は、証券コードのある会社の中で業種・会計年度ごとに数えます。業種と上場区分は EDINETコードリストの今の値です
-- 株価は EDINET に無いので、PER・PBR・配当利回りなどの株価を使う指標はありません
+- 株価は EDINET に無いので、PER・PBR・配当利回りなどの株価を使う指標は計算していません。会社が有報の「主要な経営指標等の推移」に書いた期末の PER は、`company_financials` の `reported_per` にあります
+- `industry_benchmarks` は、`company_metrics` の指標を業種・会計年度ごとに集計した四分位数です。会社の値と同じ業種・会計年度の行を並べると、業種の中での位置がわかります
+- `company_segments`・`company_sga_expenses`・`company_major_shareholders`・`company_cross_shareholdings`・`company_text_blocks` は、`company_financials` と同じ書類（決算期ごとに最後に提出した有報）から作っています。`edinet_code` と `period_end` で `company_financials` と結合できます
+- `company_segments` には、報告セグメントの行のほかに、報告セグメントの合計・その他・調整額・合計の行があります。報告セグメントだけを足すときは `segment_type = 'segment'` で絞ってください。セグメント利益は会社によって営業利益・経常利益など段階が違うので、`segment_profit_basis` を見て比べてください
+- `company_sga_expenses` の費目は会社が選んで載せたものです。小計（販売費・一般管理費など）を載せる会社もあるので、費目を足しても販管費の合計にはなりません
+- `company_text_blocks` は文章が多いので view です。読むときは `edinet_code`・`fiscal_year`・`section` で絞ってください
 
 ## 数字の検証
 
