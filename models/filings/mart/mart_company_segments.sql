@@ -23,19 +23,9 @@ items as (
 ),
 
 contexts as (
-    select
-        doc_id as document_id,
-        context_id,
-        regexp_extract(members, '"jpcrp_cor:OperatingSegmentsAxis", "([^"]+)"', 1) as segment_member,
-        members like '%NonConsolidatedMember%' as is_non_consolidated
-    from {{ ref('raw_xbrl_contexts') }}
-    where doc_id in (select document_id from docs)
-        and (context_id like 'CurrentYearDuration\_%' escape '\' or context_id like 'CurrentYearInstant\_%' escape '\')
-        and members like '%"jpcrp_cor:OperatingSegmentsAxis"%'
-        and (
-            json_array_length(members) = 1
-            or json_array_length(members) = 2 and members like '%NonConsolidatedMember%'
-        )
+    select document_id, context_id, segment_member, is_non_consolidated
+    from {{ ref('stg_xbrl_segment_contexts') }}
+    where document_id in (select document_id from docs)
 ),
 
 -- 連結のセグメントがある書類は連結だけ、無い書類は個別を使う
@@ -97,18 +87,15 @@ wide as (
 
 -- 会社独自のメンバーの名前は書類のラベル、標準のメンバーはタクソノミのラベルから取る
 member_labels as (
-    select doc_id as document_id, element_id, label
-    from {{ ref('raw_xbrl_labels') }}
-    where lang = 'ja' and role = 'http://www.xbrl.org/2003/role/label'
-        and doc_id in (select document_id from docs)
-    qualify row_number() over (partition by doc_id, element_id order by label) = 1
+    select document_id, element_id, label
+    from {{ ref('stg_xbrl_standard_labels') }}
+    where document_id in (select document_id from docs)
+    qualify row_number() over (partition by document_id, element_id order by label) = 1
 ),
 
 standard_labels as (
     select element_id, label
-    from {{ ref('raw_taxonomy_labels') }}
-    where lang = 'ja' and role = 'http://www.xbrl.org/2003/role/label'
-        and element_id like 'jpcrp\_cor:%Member' escape '\'
+    from {{ ref('stg_taxonomy_member_labels') }}
     qualify row_number() over (partition by element_id order by release desc, file desc) = 1
 )
 
