@@ -1,0 +1,134 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title:
+  ja: EDINET 企業の財務分析指標（決算期ごと）
+  en: EDINET company financial analysis metrics by fiscal period
+description:
+  ja: |-
+    `company_financials` の値から、財務分析でよく使う指標（EBITDA・フリー・キャッシュ・フロー・粗利率・流動比率・D/E レシオ・配当性向・前期比・3 年の年平均成長率・業種内の順位）を計算し、1 社 1 決算期 1 行にまとめたテーブルです。業種と上場区分の列があるので、`companies` と結合せずに業種ごとの比較ができます。
+
+    - 会社の最新の決算期の行は `is_latest` が true です
+    - 前期比と 3 年の年平均成長率は、同じ会社の前の決算期の行と比べた値です。決算期を変更した年と、間の決算期の行が無い年は NULL です。比べる前の値が 0 以下（赤字）のときも NULL です
+    - 業種内の順位は、証券コードのある会社の中で、業種（`industry`）と会計年度（`fiscal_year`）ごとに大きい順に数えた順位です
+    - 業種と上場区分は EDINETコードリストの今の値です。過去に業種を変えた会社も、今の業種で数えます
+    - 株価は EDINET に無いので、PER・PBR などの株価を使う指標はありません
+    - 検算が合わなかった値は `company_financial_checks` にあります。除いて集計するときは `edinet_code` と `period_end` で除いてください
+  en: |-
+    Metrics commonly used in financial analysis (EBITDA, free cash flow, gross margin, current ratio, debt-to-equity ratio, payout ratio, year-over-year growth, three-year compound annual growth rate, and rank within the industry), calculated from `company_financials`, with one row per company per fiscal period. The industry and listing status columns allow comparison by industry without joining `companies`.
+
+    - `is_latest` is true for the company's latest fiscal period.
+    - Year-over-year growth and the three-year growth rate compare with the company's earlier fiscal period rows. They are NULL when the fiscal period changed, when an intermediate period is missing, or when the earlier value is zero or negative.
+    - Ranks within the industry are counted in descending order among companies with a securities code, by industry (`industry`) and fiscal year (`fiscal_year`).
+    - Industry and listing status are the current values in the EDINET Code List.
+    - EDINET has no stock prices, so there are no price-based metrics such as PER and PBR.
+    - Values that failed the cross-checks are listed in `company_financial_checks`. To exclude them, filter by `edinet_code` and `period_end`.
+primary_key: [edinet_code, period_end]
+sources: [disclosure2]
+columns:
+  - name: edinet_code
+    title: 提出者EDINETコード
+    description: company_financials・companies と結合できる
+  - name: securities_code
+    title: 提出者証券コード
+  - name: filer_name
+    title: 提出者名
+  - name: industry
+    title: 業種
+    description: EDINETコードリストの提出者業種（東証 33 業種など）。今の値
+    dimension: categorical
+  - name: listing_status
+    title: 上場区分
+    description: 上場 / 非上場。今の値
+    dimension: categorical
+  - name: fiscal_year
+    title: 会計年度
+    description: period_end の年
+  - name: period_start
+    title: 当期会計期間（自）
+  - name: period_end
+    title: 当期会計期間（至）
+  - name: is_latest
+    title: 最新の決算期
+    description: この会社の行のうち period_end が最も新しい行なら true
+  - name: accounting_standard
+    title: 会計基準
+    dimension: categorical
+  - name: is_consolidated
+    title: 連結の値
+    description: true なら連結、false なら個別の値
+  - name: revenue
+    title: 売上高
+  - name: operating_income
+    title: 営業利益
+  - name: net_income
+    title: 親会社株主に帰属する当期純利益
+  - name: ebitda
+    title: EBITDA
+    description: operating_income + depreciation（営業利益 + 減価償却費）
+  - name: free_cash_flow
+    title: フリー・キャッシュ・フロー
+    description: operating_cash_flow + investing_cash_flow（営業活動と投資活動のキャッシュ・フローの合計）
+  - name: net_debt
+    title: 純有利子負債
+    description: interest_bearing_debt - cash_and_equivalents。負の値なら現金の方が多い
+  - name: gross_margin
+    title: 売上総利益率
+    description: gross_profit / revenue
+  - name: operating_margin
+    title: 売上高営業利益率
+    description: company_financials と同じ値
+  - name: net_margin
+    title: 売上高当期純利益率
+    description: net_income / revenue
+  - name: roe
+    title: 自己資本利益率（ROE）
+    description: company_financials と同じ値
+  - name: roa
+    title: 総資産利益率（ROA）
+    description: company_financials と同じ値
+  - name: equity_ratio
+    title: 自己資本比率
+    description: company_financials と同じ値
+  - name: current_ratio
+    title: 流動比率
+    description: current_assets / current_liabilities（1.5 なら 150%）
+  - name: debt_equity_ratio
+    title: D/E レシオ
+    description: interest_bearing_debt / owners_equity。自己資本が 0 以下なら NULL。銀行・保険などの金融業は借入の書き方が違うので、有利子負債が NULL のことが多い
+  - name: payout_ratio
+    title: 配当性向
+    description: dividend_per_share / basic_eps。1 株当たり当期純利益が 0 以下なら NULL。配当は提出会社の値、1 株当たり当期純利益は連結の会社は連結の値
+  - name: revenue_growth
+    title: 売上高の前期比
+    description: company_financials と同じ値（同じ有報に載った前期の値と比べる）
+  - name: operating_income_growth
+    title: 営業利益の前期比
+    description: 前の決算期の行の operating_income と比べた値（0.05 なら 5% 増）
+  - name: net_income_growth
+    title: 当期純利益の前期比
+    description: 前の決算期の行の net_income と比べた値
+  - name: eps_growth
+    title: 1株当たり当期純利益の前期比
+    description: 前の決算期の行の basic_eps と比べた値。株式分割の年は分割の前後で比べた値になる
+  - name: revenue_cagr_3y
+    title: 売上高の 3 年の年平均成長率
+    description: 3 つ前の決算期（36 か月前に終わる決算期）の行と比べた年平均成長率
+  - name: operating_income_cagr_3y
+    title: 営業利益の 3 年の年平均成長率
+  - name: net_income_cagr_3y
+    title: 当期純利益の 3 年の年平均成長率
+  - name: industry_companies
+    title: 業種の会社数
+    description: 同じ業種・同じ会計年度で、証券コードのある会社の数
+  - name: revenue_industry_rank
+    title: 売上高の業種内順位
+    description: 同じ業種・同じ会計年度の中で売上高の大きい順。1 が最も大きい
+  - name: operating_margin_industry_rank
+    title: 営業利益率の業種内順位
+  - name: roe_industry_rank
+    title: ROE の業種内順位
+  - name: document_id
+    title: 書類管理番号
+    description: 値を取った有価証券報告書
+  - name: source_url
+    title: 出典 URL
+    description: EDINET の書類の閲覧ページ

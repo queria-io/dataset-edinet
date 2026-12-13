@@ -1,0 +1,72 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title:
+  ja: EDINET 企業の財務の値の検算結果
+  en: EDINET company financial value cross-check failures
+description:
+  ja: |-
+    `company_financials` の値のうち、検算が合わなかったものを 1 行 1 件で並べたテーブルです。財務分析で外れ値に見える値が、会社の記載の誤りや取り込みの誤りでないかを確かめるときに使います。
+
+    検算は次の 5 つです（`check_name`）。
+
+    - `balance_sheet`: 総資産 = 負債合計 + 純資産 が、総資産の 0.1% か 100 万円の大きい方を超えて食い違う
+    - `gross_profit`: 売上総利益が 売上高 - 売上原価 を、売上高の 1% か 100 万円の大きい方を超えて上回る
+    - `net_income_matches_summary`: 損益計算書の当期純利益と、同じ有報の「主要な経営指標等の推移」の当期純利益が 1% を超えて食い違う
+    - `revenue_jump`: 売上高が前後の決算期の両方の 100 倍を超える、または両方の 100 分の 1 を下回る（単位の書き誤りのことが多い）
+    - `interest_bearing_debt`: 有利子負債が負債合計を超える
+
+    この表に出た値が誤りとは限りません。会社の決算の書き方によって正しくても合わないことがあります。逆に、この表に出ない値が正しいとも限りません。
+  en: |-
+    Values in `company_financials` that failed a cross-check, one row per failure. Use it to see whether a value that looks like an outlier comes from an error in the filing or in processing.
+
+    The checks are (`check_name`):
+
+    - `balance_sheet`: total assets differ from total liabilities plus net assets by more than 0.1% of total assets or 1 million yen, whichever is larger.
+    - `gross_profit`: gross profit exceeds revenue minus cost of sales by more than 1% of revenue or 1 million yen, whichever is larger.
+    - `net_income_matches_summary`: net income in the income statement differs by more than 1% from net income in the key management indicators of the same report.
+    - `revenue_jump`: revenue is more than 100 times, or less than one hundredth of, both the previous and the next fiscal period (often a unit error).
+    - `interest_bearing_debt`: interest-bearing debt exceeds total liabilities.
+
+    A row here is not necessarily an error, and a value not listed here is not necessarily correct.
+sources: [disclosure2]
+columns:
+  - name: edinet_code
+    title: 提出者EDINETコード
+    description: company_financials・company_metrics と edinet_code・period_end で結合できる
+  - name: securities_code
+    title: 提出者証券コード
+  - name: filer_name
+    title: 提出者名
+  - name: fiscal_year
+    title: 会計年度
+  - name: period_end
+    title: 当期会計期間（至）
+  - name: accounting_standard
+    title: 会計基準
+    dimension: categorical
+  - name: is_consolidated
+    title: 連結の値
+  - name: check_name
+    title: 検算の名前
+    description: balance_sheet・gross_profit・net_income_matches_summary・revenue_jump・interest_bearing_debt
+    dimension: categorical
+  - name: column_name
+    title: 検算した列
+    description: company_financials の列名
+    dimension: categorical
+  - name: value
+    title: 値
+    description: company_financials の column_name の値
+  - name: expected_value
+    title: 比べた値
+    description: balance_sheet は負債合計 + 純資産、gross_profit は売上高 - 売上原価、net_income_matches_summary は主要な経営指標の当期純利益、revenue_jump は前の決算期の売上高、interest_bearing_debt は負債合計
+  - name: difference
+    title: 差
+    description: value - expected_value
+  - name: relative_difference
+    title: 差の割合
+    description: difference を expected_value の絶対値で割った値
+  - name: document_id
+    title: 書類管理番号
+  - name: source_url
+    title: 出典 URL
+    description: EDINET の書類の閲覧ページ
