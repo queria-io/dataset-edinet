@@ -4,7 +4,7 @@ title:
   en: EDINET company financial analysis metrics by fiscal period
 description:
   ja: |-
-    `company_financials` の値から、財務分析でよく使う指標（EBITDA・フリー・キャッシュ・フロー・粗利率・流動比率・D/E レシオ・配当性向・前期比・3 年の年平均成長率・業種内の順位）を計算し、1 社 1 決算期 1 行にまとめたテーブルです。業種と上場区分の列があるので、`companies` と結合せずに業種ごとの比較ができます。
+    `company_financials` の値から、財務分析でよく使う指標（EBITDA・フリー・キャッシュ・フロー・粗利率・販管費率・流動比率・D/E レシオ・配当性向・DOE・前期比・3 年の年平均成長率・財務健全性スコア・業種内の順位）を計算し、1 社 1 決算期 1 行にまとめたテーブルです。業種と上場区分の列があるので、`companies` と結合せずに業種ごとの比較ができます。
 
     - 会社の最新の決算期の行は `is_latest` が true です
     - 前期比と 3 年の年平均成長率は、同じ会社の前の決算期の行と比べた値です。決算期を変更した年と、間の決算期の行が無い年は NULL です。比べる前の値が 0 以下（赤字）のときも NULL です
@@ -13,7 +13,7 @@ description:
     - 株価は EDINET に無いので、PER・PBR などの株価を使う指標はありません
     - 検算が合わなかった値は `company_financial_checks` にあります。除いて集計するときは `edinet_code` と `period_end` で除いてください
   en: |-
-    Metrics commonly used in financial analysis (EBITDA, free cash flow, gross margin, current ratio, debt-to-equity ratio, payout ratio, year-over-year growth, three-year compound annual growth rate, and rank within the industry), calculated from `company_financials`, with one row per company per fiscal period. The industry and listing status columns allow comparison by industry without joining `companies`.
+    Metrics commonly used in financial analysis (EBITDA, free cash flow, gross margin, SG&A ratio, current ratio, debt-to-equity ratio, payout ratio, dividend on equity, year-over-year growth, three-year compound annual growth rate, a financial health score, and rank within the industry), calculated from `company_financials`, with one row per company per fiscal period. The industry and listing status columns allow comparison by industry without joining `companies`.
 
     - `is_latest` is true for the company's latest fiscal period.
     - Year-over-year growth and the three-year growth rate compare with the company's earlier fiscal period rows. They are NULL when the fiscal period changed, when an intermediate period is missing, or when the earlier value is zero or negative.
@@ -61,6 +61,12 @@ columns:
     title: 営業利益
   - name: net_income
     title: 親会社株主に帰属する当期純利益
+  - name: health_score
+    title: 財務健全性スコア
+    description: 0〜100 の点数。50 点から始め、自己資本比率（50% 以上 +15、30% 以上 +5、15% 以上 -5、15% 未満 -15）、債務超過（-30）、純資産の 3 期連続の増加（+5）・減少（-10）、営業利益率（15% 以上 +10、5% 以上 +3、赤字 -10）、売上高の増減（±5）、営業 CF の正負（+5・-10）、3 期続けて営業 CF が正（+5）、フリー CF が正（+5）で足し引きする。総資産か純資産が無い行は NULL
+  - name: health_rank
+    title: 財務健全性ランク
+    description: health_score を 6 段階にしたもの。S は 80 以上、A は 70 以上、B は 60 以上、C は 40 以上、D は 20 以上、E は 20 未満
   - name: ebitda
     title: EBITDA
     description: operating_income + depreciation（営業利益 + 減価償却費）
@@ -79,6 +85,15 @@ columns:
   - name: net_margin
     title: 売上高当期純利益率
     description: net_income / revenue
+  - name: sga_ratio
+    title: 販管費率
+    description: 販売費及び一般管理費 ÷ 売上高
+  - name: rnd_ratio
+    title: 研究開発費率
+    description: 研究開発費 ÷ 売上高
+  - name: free_cash_flow_margin
+    title: フリー・キャッシュ・フロー・マージン
+    description: フリー・キャッシュ・フロー ÷ 売上高
   - name: roe
     title: 自己資本利益率（ROE）
     description: company_financials と同じ値
@@ -88,15 +103,33 @@ columns:
   - name: equity_ratio
     title: 自己資本比率
     description: company_financials と同じ値
+  - name: asset_turnover
+    title: 総資産回転率
+    description: 売上高 ÷ 期末の総資産（回）
   - name: current_ratio
     title: 流動比率
     description: current_assets / current_liabilities（1.5 なら 150%）
   - name: debt_equity_ratio
     title: D/E レシオ
     description: interest_bearing_debt / owners_equity。自己資本が 0 以下なら NULL。銀行・保険などの金融業は借入の書き方が違うので、有利子負債が NULL のことが多い
+  - name: interest_coverage_ratio
+    title: インタレスト・カバレッジ・レシオ
+    description: 営業利益 ÷ 支払利息（倍）。支払利息が 0 か無い行（IFRS の会社の多く）は NULL
   - name: payout_ratio
     title: 配当性向
     description: dividend_per_share / basic_eps。1 株当たり当期純利益が 0 以下なら NULL。配当は提出会社の値、1 株当たり当期純利益は連結の会社は連結の値
+  - name: dividend_on_equity
+    title: 株主資本配当率（DOE）
+    description: キャッシュ・フロー計算書の配当金の支払額 ÷ 期末の自己資本。期首と期末の平均ではないので、会社が公表する DOE とは少し違う
+  - name: capex_to_depreciation
+    title: 設備投資・減価償却費比率
+    description: 有形固定資産の取得による支出 ÷ 減価償却費。1 を超えると、減価償却費より多く設備に投資している
+  - name: revenue_per_employee
+    title: 従業員 1 人当たり売上高
+    description: 売上高 ÷ 期末の従業員数（円）。連結の会社は連結の従業員数で割る
+  - name: operating_income_per_employee
+    title: 従業員 1 人当たり営業利益
+    description: 営業利益 ÷ 期末の従業員数（円）
   - name: revenue_growth
     title: 売上高の前期比
     description: company_financials と同じ値（同じ有報に載った前期の値と比べる）
@@ -116,6 +149,9 @@ columns:
     title: 営業利益の 3 年の年平均成長率
   - name: net_income_cagr_3y
     title: 当期純利益の 3 年の年平均成長率
+  - name: eps_cagr_3y
+    title: 1 株当たり当期純利益の 3 年の年平均成長率
+    description: 3 期前と今期の 1 株当たり当期純利益から計算。どちらかが 0 以下なら NULL
   - name: industry_companies
     title: 業種の会社数
     description: 同じ業種・同じ会計年度で、証券コードのある会社の数

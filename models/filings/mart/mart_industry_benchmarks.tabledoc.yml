@@ -1,0 +1,42 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title:
+  ja: EDINET 業種別の財務指標の分布
+  en: EDINET financial metric distributions by industry
+description:
+  ja: |-
+    `company_metrics` の財務分析の指標を、業種・会計年度ごとに集計したテーブルです。1 行が 1 業種・1 会計年度・1 指標で、第 1 四分位数・中央値・第 3 四分位数を載せています。ある会社の指標が業種の中でどのあたりかを見るときに使います。
+
+    - 証券コードのある会社（その決算期に上場していた会社）だけで集計します。業種は EDINETコードリストの今の値です
+    - 指標の値が NULL の会社は数えません。`companies` は、その指標の値があった会社の数です
+    - 指標の名前（`metric`）と意味は `company_metrics` の列と同じです
+    - 検算が合わなかった値も含みます
+  en: |-
+    The financial analysis metrics in `company_metrics`, aggregated by industry and fiscal year. Each row is one industry, one fiscal year and one metric, with the first quartile, median and third quartile. Use it to see where a company's metric sits within its industry.
+
+    - Only companies with a securities code (listed in that fiscal period) are counted. Industry is the current value in the EDINET Code List.
+    - Companies whose metric value is NULL are not counted. `companies` is the number of companies with a value for that metric.
+    - Metric names (`metric`) and meanings are the same as the columns of `company_metrics`.
+    - Values that failed the cross-checks are included.
+primary_key: [industry, fiscal_year, metric]
+sources: [disclosure2]
+columns:
+  - name: industry
+    title: 業種
+    description: EDINETコードリストの提出者業種（東証 33 業種など）。今の値
+    dimension: categorical
+  - name: fiscal_year
+    title: 会計年度
+    description: company_metrics の fiscal_year（決算期の末日の年）
+  - name: metric
+    title: 指標
+    description: company_metrics の列の名前（operating_margin・roe・health_score など）
+    dimension: categorical
+  - name: companies
+    title: 会社数
+    description: その指標の値があった会社の数
+  - name: p25
+    title: 第 1 四分位数
+  - name: median
+    title: 中央値
+  - name: p75
+    title: 第 3 四分位数
