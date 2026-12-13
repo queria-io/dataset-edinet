@@ -32,7 +32,7 @@ from dbt.cli.main import dbtRunner
 sys.path.append(str(Path(__file__).parent / "shared" / "scripts"))
 import fdl_read  # noqa: E402  (shared/scripts/fdl_read.py)
 
-from edinet import affiliates, taxonomy, xbrl
+from edinet import affiliates, taxonomy, text_tables, xbrl
 from edinet.xbrl_facts import parse_instance, parse_labels
 from edinet.client import EdinetClient
 from edinet.codelist import (
@@ -57,6 +57,7 @@ XBRL_NAMESPACES_TABLE = "edinet._source.xbrl_namespaces"
 TAXONOMY_LABELS_TABLE = "edinet._source.taxonomy_labels"
 XBRL_PROGRESS_TABLE = "edinet._source.xbrl_fetch_progress"
 AFFILIATES_TABLE = "edinet._source.affiliated_entities"
+TEXT_TABLES_TABLE = "edinet._source.text_block_tables"
 XBRL_FILES_TABLE = "edinet._source.xbrl_files"
 
 # 書類一覧 API results の項目（出力順）。_source には VARCHAR でそのまま保持し、
@@ -149,6 +150,20 @@ _XBRL_FILES_ARROW_SCHEMA = pa.schema(
 _AFFILIATES_ARROW_SCHEMA = pa.schema(
     [("doc_id", pa.string()), ("context_id", pa.string()), ("row_seq", pa.int32())]
     + [(f, pa.string()) for f in affiliates.FIELDS if f != "row_seq"]
+)
+
+_TEXT_TABLES_ARROW_SCHEMA = pa.schema(
+    [
+        ("doc_id", pa.string()),
+        ("element_id", pa.string()),
+        ("context_id", pa.string()),
+        ("table_seq", pa.int32()),
+        ("row_seq", pa.int32()),
+        ("section", pa.string()),
+        ("unit", pa.string()),
+        ("headers", pa.string()),
+        ("cells", pa.string()),
+    ]
 )
 
 # 閲覧可能期間は書類種別ごとに最長 10 年（縦覧 + 延長）。これより古い日付は
@@ -280,6 +295,8 @@ def ingest() -> None:
         folder = xbrl_dir()
         if folder is not None:
             drop_pushed_zips(conn, folder)
+        # 表を足したばかりで空なら、取得済みの書類の HTML から作る（新しく取る書類が入る前に見る）
+        backfill_text_tables = _is_empty(conn, TEXT_TABLES_TABLE)
         xbrl_doc_ids = _xbrl_docs_to_fetch(conn, keep_zips=folder is not None)
         logger.info("fetch XBRL for %d docs", len(xbrl_doc_ids))
         ingest_xbrl(conn, client, xbrl_doc_ids, folder)
@@ -287,6 +304,8 @@ def ingest() -> None:
         ingest_taxonomy(conn)
         if os.environ.get("EDINET_REPARSE_AFFILIATES") == "1":
             reparse_affiliates(conn)
+        if os.environ.get("EDINET_REPARSE_TEXT_TABLES") == "1" or backfill_text_tables:
+            reparse_text_tables(conn)
 
 
 DBT_BUILD: tuple[tuple[str, ...], ...] = (
@@ -361,11 +380,21 @@ def _affiliate_rows(doc_id: str, facts: list[dict]) -> list[dict]:
     ]
 
 
+def _text_table_rows(doc_id: str, facts: list[dict]) -> list[dict]:
+    """主要な設備・主要な顧客のテキストブロックの表を、見出しの付いた行に分ける。"""
+    return [
+        {"doc_id": doc_id, "element_id": f["element_id"], "context_id": f["context_id"], **row}
+        for f in facts
+        if f["element_id"] in text_tables.ELEMENTS and f["value"]
+        for row in text_tables.parse_tables(f["value"], text_tables.ELEMENTS[f["element_id"]])
+    ]
+
+
 def _read_xbrl(doc_id: str, raw: bytes | None, now: datetime) -> dict[str, list[dict]]:
     """type=1 の ZIP を、値・context・会社のラベル・関係会社の行に分ける。"""
     instance = xbrl.instance_from_zip(raw) if raw else None
     if instance is None:
-        return {"facts": [], "contexts": [], "labels": [], "namespaces": [], "affiliates": []}
+        return {"facts": [], "contexts": [], "labels": [], "namespaces": [], "affiliates": [], "text_tables": []}
     namespaces, contexts, facts = parse_instance(instance)
     fact_rows = [
         {
@@ -402,6 +431,7 @@ def _read_xbrl(doc_id: str, raw: bytes | None, now: datetime) -> dict[str, list[
         ],
         "namespaces": [{"doc_id": doc_id, "prefix": p, "uri": u} for p, u in namespaces.items()],
         "affiliates": _affiliate_rows(doc_id, fact_rows),
+        "text_tables": _text_table_rows(doc_id, fact_rows),
     }
 
 
@@ -411,6 +441,7 @@ _XBRL_TABLES = (
     ("labels", XBRL_LABELS_TABLE, _XBRL_LABELS_ARROW_SCHEMA),
     ("namespaces", XBRL_NAMESPACES_TABLE, _XBRL_NAMESPACES_ARROW_SCHEMA),
     ("affiliates", AFFILIATES_TABLE, _AFFILIATES_ARROW_SCHEMA),
+    ("text_tables", TEXT_TABLES_TABLE, _TEXT_TABLES_ARROW_SCHEMA),
     ("files", XBRL_FILES_TABLE, _XBRL_FILES_ARROW_SCHEMA),
     ("progress", XBRL_PROGRESS_TABLE, _XBRL_PROGRESS_ARROW_SCHEMA),
 )
@@ -559,6 +590,48 @@ def reparse_affiliates(conn: duckdb.DuckDBPyConnection) -> None:
         conn.unregister("_batch")
     conn.execute("COMMIT")
     logger.info("reparsed affiliated entities: %d rows from %d docs", len(rows), len(found))
+
+
+def _is_empty(conn: duckdb.DuckDBPyConnection, table: str) -> bool:
+    return conn.execute(f"SELECT count(*) FROM (SELECT 1 FROM {table} LIMIT 1)").fetchone()[0] == 0
+
+
+def reparse_text_tables(conn: duckdb.DuckDBPyConnection) -> None:
+    """保存済みの HTML から、主要な設備・主要な顧客の表を全件作り直す（表を足したとき・読み方を直したとき用）。
+
+    ``reparse_affiliates`` と同じく値の表を書類の束ごとに読み、束ごとに入れてコミットする
+    （全件を 1 度にメモリに持たない）。途中で止まったときは ``EDINET_REPARSE_TEXT_TABLES=1`` で流し直す。
+    """
+    doc_ids = _fetched_doc_ids(conn, "xbrl_fetch_progress")["doc_id"].to_pylist()
+    elements = list(text_tables.ELEMENTS)
+    ph = ", ".join("?" for _ in elements)
+    conn.execute("BEGIN")
+    conn.execute(f"DELETE FROM {TEXT_TABLES_TABLE}")
+    conn.execute("COMMIT")
+    total = 0
+    for start in range(0, len(doc_ids), REPARSE_BATCH_DOCS):
+        # 値の表を全件読むので 1 時間を超えることがある。束ごとにトランザクションの外で張り直す
+        fdl_read.refresh(conn)
+        conn.register("_docs", pa.table({"doc_id": doc_ids[start : start + REPARSE_BATCH_DOCS]}))
+        found = conn.execute(
+            f"SELECT f.doc_id, f.element_id, f.context_id, f.value FROM {XBRL_FACTS_TABLE} AS f "
+            f"JOIN _docs USING (doc_id) WHERE f.element_id IN ({ph})",
+            elements,
+        ).fetchall()
+        conn.unregister("_docs")
+        rows = [
+            row
+            for doc_id, element_id, context_id, value in found
+            for row in _text_table_rows(doc_id, [{"element_id": element_id, "context_id": context_id, "value": value}])
+        ]
+        if rows:
+            conn.execute("BEGIN")
+            conn.register("_batch", pa.Table.from_pylist(rows, schema=_TEXT_TABLES_ARROW_SCHEMA))
+            conn.execute(f"INSERT INTO {TEXT_TABLES_TABLE} SELECT * FROM _batch")
+            conn.unregister("_batch")
+            conn.execute("COMMIT")
+        total += len(rows)
+        logger.info("  text block tables: %d/%d docs, %d rows", min(start + REPARSE_BATCH_DOCS, len(doc_ids)), len(doc_ids), total)
 
 
 def ingest_taxonomy(conn: duckdb.DuckDBPyConnection) -> None:
@@ -750,6 +823,11 @@ def _ensure_xbrl_tables(conn: duckdb.DuckDBPyConnection) -> None:
     conn.execute(
         f"CREATE TABLE IF NOT EXISTS {AFFILIATES_TABLE} "
         f"(doc_id VARCHAR, context_id VARCHAR, row_seq INTEGER, {cols})"
+    )
+    conn.execute(
+        f"CREATE TABLE IF NOT EXISTS {TEXT_TABLES_TABLE} "
+        "(doc_id VARCHAR, element_id VARCHAR, context_id VARCHAR, table_seq INTEGER, row_seq INTEGER, "
+        "section VARCHAR, unit VARCHAR, headers VARCHAR, cells VARCHAR)"
     )
 
 

@@ -1,0 +1,109 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title:
+  ja: EDINET 主要な設備の状況
+  en: EDINET major facilities
+description:
+  ja: |-
+    有価証券報告書の「主要な設備の状況」を、1 書類 × 表の 1 行 1 行にまとめたテーブルです。会社がどこにどんな設備を持ち、帳簿価額と従業員数がいくらかを見るときに使います。
+
+    - 書類は `company_financials` と同じで、決算期ごとに最後に提出した有報の表です
+    - 有報の表は会社ごとに列の並びが違います。見出しの文字（「建物及び構築物」「土地」「合計」など）で列を選んで、決まった列に並べています。見出しに無い科目の列は空です
+    - 提出会社・国内子会社・在外子会社の区分は `entity_type` にあります。表の前の見出し（「(1) 提出会社」など）から取っています
+    - 金額は円です。有報の単位（千円・百万円）を見出しから読んで円にしています
+    - 土地の面積は㎡です。有報が括弧で書いた面積を `land_area`、角括弧で書いた賃借中の面積を `leased_land_area` にしています。従業員数の括弧内（臨時従業員の平均人数）は `temporary_employees` です
+    - 表の文字から読み取った値なので、会社独自の書き方の表は列がずれたり空になったりします。使う前に `source_url` の有報と見比べてください
+  en: |-
+    The major facilities table in annual securities reports, one row per document and table row. Use it to see where a company has which facilities, with their book values and employees.
+
+    - Documents are the same as in `company_financials`: the table in the last annual report submitted for each fiscal period.
+    - The column layout of the report's table differs by company. Columns are chosen by the words in their headings (buildings and structures, land, total and so on) and placed in fixed columns. Columns for items not in the headings are empty.
+    - `entity_type` tells whether a row is the reporting company, a domestic subsidiary or an overseas subsidiary, taken from the heading above the table.
+    - Amounts are in yen, converted from the unit given in the headings (thousands or millions of yen).
+    - Land area is in square metres. The area written in parentheses is `land_area` and the leased area written in brackets is `leased_land_area`. The number in parentheses after employees (average temporary employees) is `temporary_employees`.
+    - Values are read from the text of the table, so tables in a company's own layout may have shifted or empty columns. Compare with the report at `source_url` before use.
+primary_key: [edinet_code, period_end, table_number, line_number]
+sources: [disclosure2]
+columns:
+  - name: edinet_code
+    title: 提出者EDINETコード
+    description: companies と結合でき、業種や上場区分を取得できる
+  - name: securities_code
+    title: 提出者証券コード
+  - name: legal_entity_number
+    title: 提出者法人番号
+    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    entity: corporate_number
+  - name: filer_name
+    title: 提出者名
+  - name: fiscal_year
+    title: 会計年度
+    description: period_end の年
+  - name: period_end
+    title: 当期会計期間（至）
+  - name: line_number
+    title: 行の番号
+    description: 書類の設備の表を上から数えた行の番号（1 から）
+  - name: table_number
+    title: 表の番号
+    description: 書類の設備の表を上から数えた番号（1 から）。改ページで分かれた表は別の番号になる
+  - name: section
+    title: 区分
+    description: 表の前の見出しの文字（「提出会社」「国内子会社」「在外子会社」など）
+  - name: entity_type
+    title: 区分の種類
+    description: reporting_company = 提出会社、domestic_subsidiary = 国内子会社、overseas_subsidiary = 在外子会社。見出しで決まらない表は NULL
+    dimension: categorical
+  - name: company_name
+    title: 会社名
+    description: 子会社の表の会社名
+  - name: facility_name
+    title: 事業所名
+    description: 事業所名・店舗名などの列の 1 行目。括弧の所在地は location に分けている
+  - name: location
+    title: 所在地
+    description: 事業所名の後ろに括弧で書かれた所在地
+  - name: segment_name
+    title: セグメントの名称
+  - name: description
+    title: 設備の内容
+  - name: buildings_and_structures
+    title: 建物及び構築物
+    description: 帳簿価額（円）
+  - name: machinery_and_equipment
+    title: 機械装置及び運搬具
+    description: 帳簿価額（円）
+  - name: land
+    title: 土地
+    description: 帳簿価額（円）
+  - name: land_area
+    title: 土地の面積
+    description: ㎡
+  - name: leased_land_area
+    title: 賃借している土地の面積
+    description: 有報が角括弧で書いた面積（㎡）
+  - name: lease_assets
+    title: リース資産
+    description: 帳簿価額（円）
+  - name: right_of_use_assets
+    title: 使用権資産
+    description: 帳簿価額（円）
+  - name: construction_in_progress
+    title: 建設仮勘定
+    description: 帳簿価額（円）
+  - name: other_assets
+    title: その他
+    description: 帳簿価額（円）。会社が「その他」にまとめた科目
+  - name: total_book_value
+    title: 帳簿価額の合計
+    description: 円。科目に分けず帳簿価額だけを載せる表はその値
+  - name: employees
+    title: 従業員数
+  - name: temporary_employees
+    title: 臨時従業員数
+    description: 従業員数の後ろに括弧で書かれた人数（多くは年間の平均人員）
+  - name: document_id
+    title: 書類管理番号
+    description: 値を取った有報。documents / financial_facts と結合できる
+  - name: source_url
+    title: 出典 URL
+    description: EDINET の書類の閲覧ページ

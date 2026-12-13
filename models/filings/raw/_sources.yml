@@ -16,3 +16,4 @@ sources:
       - name: taxonomy_labels
       - name: xbrl_files
       - name: affiliated_entities
+      - name: text_block_tables
