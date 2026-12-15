@@ -35,7 +35,6 @@ columns:
     entity: corporate_number
   - name: filer_name
     title: 提出者名
-    entity: corporate_number
   - name: fiscal_year
     title: 会計年度
     description: period_end の年
@@ -57,7 +56,6 @@ columns:
   - name: company_name
     title: 会社名
     description: 子会社の表の会社名
-    entity: corporate_number
   - name: facility_name
     title: 事業所名
     description: 事業所名・店舗名などの列の 1 行目。括弧の所在地は location に分けている

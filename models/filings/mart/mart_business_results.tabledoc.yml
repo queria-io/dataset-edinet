@@ -26,7 +26,6 @@ columns:
     entity: corporate_number
   - name: filer_name
     title: 提出者名
-    entity: corporate_number
   - name: period_end
     title: 当期会計期間（至）
   - name: year_offset
