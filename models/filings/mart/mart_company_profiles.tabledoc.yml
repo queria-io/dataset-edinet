@@ -31,6 +31,7 @@ columns:
     entity: corporate_number
   - name: filer_name
     title: 提出者名
+    entity: corporate_number
   - name: period_end
     title: 当期会計期間（至）
   - name: fiscal_year
@@ -41,6 +42,7 @@ columns:
   - name: company_name
     title: 会社名（表紙）
     description: 表紙の記載のまま。商号変更の直後は「（旧会社名 …）」が付くことがある
+    entity: corporate_number
   - name: company_name_en
     title: 英訳名（表紙）
     description: schema.org の alternateName にあたる。表紙の記載のまま

@@ -30,6 +30,7 @@ columns:
     entity: corporate_number
   - name: filer_name
     title: 提出者名
+    entity: corporate_number
   - name: document_type_code
     title: 書類種別コード
     description: 120=有価証券報告書 / 130=訂正有価証券報告書 / 160=半期報告書

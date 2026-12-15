@@ -29,6 +29,7 @@ columns:
     entity: corporate_number
   - name: filer_name
     title: 提出者名
+    entity: corporate_number
   - name: fund_code
     title: ファンドコード
   - name: ordinance_code
