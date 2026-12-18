@@ -35,6 +35,7 @@ import fdl_read  # noqa: E402  (shared/scripts/fdl_read.py)
 from edinet import affiliates, taxonomy, text_tables, xbrl
 from edinet.xbrl_facts import parse_instance, parse_labels
 from edinet.client import EdinetClient
+from edinet.zip_restore import original_zip
 from edinet.codelist import (
     COMPANY_FIELDS,
     FUND_FIELDS,
@@ -59,6 +60,7 @@ XBRL_PROGRESS_TABLE = "edinet._source.xbrl_fetch_progress"
 AFFILIATES_TABLE = "edinet._source.affiliated_entities"
 TEXT_TABLES_TABLE = "edinet._source.text_block_tables"
 XBRL_FILES_TABLE = "edinet._source.xbrl_files"
+XBRL_ASSETS_TABLE = "edinet._source.xbrl_assets"
 
 # 書類一覧 API results の項目（出力順）。_source には VARCHAR でそのまま保持し、
 # 型付け・リネームは stg 層で行う（reinfolib と同じ方針）。
@@ -250,14 +252,30 @@ def steps(argv: list[str]) -> list[str]:
 
 def main() -> None:
     target = os.environ.get("DBT_TARGET", "default")
+    if sys.argv[1:] == ["restore-zips"]:
+        folder = xbrl_dir()
+        if folder is None:
+            raise SystemExit("set EDINET_XBRL_DIR")
+        rate = float(os.environ.get("EDINET_RATE_LIMIT_SECONDS", "4"))
+        client = EdinetClient(os.environ["EDINET_API_KEY"], rate_limit_seconds=rate)
+        with _ducklake_connect() as conn:
+            _ensure_xbrl_tables(conn)
+            drop_pushed_zips(conn, folder)
+            restore_zips(
+                conn, client, folder,
+                int(os.environ.get("EDINET_RESTORE_ZIPS", "10")),
+                os.environ.get("EDINET_RESTORE_AFTER", ""),
+            )
+        run_dbt(ZIP_BUILD, target)
+        return
     chosen = steps(sys.argv[1:])
     if "ingest" in chosen:
         ingest()
-    # 取り込みだけのときはモデルを作り直さず、SQL のコンパイルだけを流す。fdl commit に渡す
+    # 取り込みだけでも ZIP の参照を更新し、全モデルの SQL をコンパイルする。fdl commit に渡す
     # 記述のテーブルの SQL は target/manifest.json の compiled_code から足す
     # (shared/scripts/dbt_lineage.py) ので、無いとそのバージョンから SQL と依存先が消える
     if "build" not in chosen:
-        run_dbt((("compile",),), target)
+        run_dbt(ZIP_BUILD, target)
     if "build" in chosen:
         # ビルドだけを流すときも、新しく公表されたタクソノミは先に入れる。
         # 入れないと xbrl_namespaces_have_taxonomy が落ち続け、取り込みの側で入れるまで直らない
@@ -297,9 +315,9 @@ def ingest() -> None:
             drop_pushed_zips(conn, folder)
         # 表を足したばかりで空なら、取得済みの書類の HTML から作る（新しく取る書類が入る前に見る）
         backfill_text_tables = _is_empty(conn, TEXT_TABLES_TABLE)
-        xbrl_doc_ids = _xbrl_docs_to_fetch(conn, keep_zips=folder is not None)
+        xbrl_doc_ids, zip_only = _xbrl_docs_to_fetch(conn, keep_zips=folder is not None)
         logger.info("fetch XBRL for %d docs", len(xbrl_doc_ids))
-        ingest_xbrl(conn, client, xbrl_doc_ids, folder)
+        ingest_xbrl(conn, client, xbrl_doc_ids, folder, zip_only)
         fdl_read.refresh(conn)
         ingest_taxonomy(conn)
         if os.environ.get("EDINET_REPARSE_AFFILIATES") == "1":
@@ -307,6 +325,12 @@ def ingest() -> None:
         if os.environ.get("EDINET_REPARSE_TEXT_TABLES") == "1" or backfill_text_tables:
             reparse_text_tables(conn)
 
+
+ZIP_BUILD = (
+    ("run", "--select", "raw_xbrl_files"),
+    ("test", "--select", "raw_xbrl_files_is_table"),
+    ("compile",),
+)
 
 DBT_BUILD: tuple[tuple[str, ...], ...] = (
     ("seed",),
@@ -316,6 +340,7 @@ DBT_BUILD: tuple[tuple[str, ...], ...] = (
     (
         "test",
         "--select",
+        "raw_xbrl_files_is_table",
         "xbrl_namespaces_have_taxonomy",
         "stg_financial_facts_labels_present",
         "stg_financial_facts_relative_year_known",
@@ -472,22 +497,59 @@ def keep_zip(folder: Path | None, doc_id: str, raw: bytes | None, now: datetime)
 
 
 def drop_pushed_zips(conn: duckdb.DuckDBPyConnection, folder: Path) -> None:
-    """公開済みのバージョンが既に持つ ZIP を手元から消す。
-
-    fdl のビルドは公開中のバージョンを checkout してから始まるので、その xbrl_files に
-    行がある書類の ZIP はアップロード済み。残すと fdl commit --assets がフォルダ全体の
-    sha256 を毎回計算し直す。fdl を使わないビルド（FDL_WORKING が無い）では、
-    ZIP はどこにも上がっていないので消さない。
-    """
-    if not os.environ.get("FDL_WORKING"):
+    """前回の配布表と内容が一致する ZIP だけを消す。旧版のビューは対象外。"""
+    if not os.environ.get("FDL_WORKING") or not conn.execute(
+        """SELECT 1 FROM information_schema.tables WHERE table_catalog = 'edinet'
+           AND table_schema = 'filings' AND table_name = 'raw_xbrl_files'
+           AND table_type = 'BASE TABLE'"""
+    ).fetchone():
         return
-    pushed = {
-        doc_id
-        for (doc_id,) in conn.execute(f"SELECT DISTINCT doc_id FROM {XBRL_FILES_TABLE}").fetchall()
-    }
+    pushed = dict(
+        conn.execute("SELECT document_id, sha256 FROM edinet.filings.raw_xbrl_files").fetchall()
+    )
     for path in folder.glob("*.zip"):
-        if path.stem in pushed:
+        if path.stem in pushed and hashlib.sha256(path.read_bytes()).hexdigest() == pushed[path.stem]:
             path.unlink()
+
+
+def restore_zips(
+    conn: duckdb.DuckDBPyConnection, client: EdinetClient, folder: Path, limit: int, after: str = ""
+) -> None:
+    """未保存の ZIP を書類管理番号順に再取得する。初回の取得記録と財務データは残す。"""
+    if not 1 <= limit <= 1000:
+        raise ValueError("EDINET_RESTORE_ZIPS must be between 1 and 1000")
+    candidates = conn.execute(
+        f"""
+        SELECT DISTINCT f.doc_id, f.sha256, f.bytes, f.fetched_at
+        FROM {XBRL_FILES_TABLE} f
+        JOIN {DOCUMENTS_TABLE} d ON d."docID" = f.doc_id
+        ANTI JOIN {XBRL_ASSETS_TABLE} a ON a.doc_id = f.doc_id
+        WHERE f.doc_id > ? AND d."withdrawalStatus" = '0' AND d."disclosureStatus" = '0'
+          AND d."xbrlFlag" = '1' AND d."legalStatus" IN ('1', '2')
+        ORDER BY f.doc_id LIMIT ?
+        """, [after, limit]
+    ).fetchall()
+    rows = []
+    for doc_id, digest, size, fetched_at in candidates:
+        path = folder / f"{doc_id}.zip"
+        raw = path.read_bytes() if path.is_file() else None
+        if raw is None or hashlib.sha256(raw).hexdigest() != digest:
+            raw = client.get_document_xbrl(doc_id)
+        if not raw:
+            logger.warning("ZIP unavailable: %s", doc_id)
+            continue
+        original = original_zip(raw, fetched_at, digest) if len(raw) == size else None
+        if original is None:
+            logger.warning("ZIP differs from initial download: %s", doc_id)
+            continue
+        rows.extend(keep_zip(folder, doc_id, original, fetched_at))
+    if rows:
+        fdl_read.refresh(conn)
+        conn.register("_restored", pa.Table.from_pylist(rows, schema=_XBRL_FILES_ARROW_SCHEMA))
+        conn.execute(f"INSERT INTO {XBRL_ASSETS_TABLE} SELECT * FROM _restored")
+        conn.unregister("_restored")
+    if candidates:
+        logger.info("restored %d/%d ZIPs, last doc_id=%s", len(rows), len(candidates), candidates[-1][0])
 
 
 def xbrl_dir() -> Path | None:
@@ -505,6 +567,7 @@ def ingest_xbrl(
     client: EdinetClient,
     doc_ids: list[str],
     folder: Path | None = None,
+    zip_only: list[str] | None = None,
 ) -> None:
     """XBRL 本体 (type=1) を取り、値・context・会社のラベルと関係会社の表を入れる。
 
@@ -517,21 +580,32 @@ def ingest_xbrl(
     ``XBRL_BATCH_SIZE`` 書類ごとに 1 トランザクションでまとめて DELETE→INSERT する
     （1 書類ごとの COMMIT を避け DuckLake のスナップショット/ファイル数を抑える）。
     """
-    total = len(doc_ids)
+    targets = doc_ids + (zip_only or [])
+    total = len(targets)
     batch: dict[str, list[dict]] = {key: [] for key, _, _ in _XBRL_TABLES}
     docs: list[str] = []
 
     def flush() -> None:
-        if not docs:
+        if not docs and not batch["files"]:
             return
         ph = ", ".join("?" for _ in docs)
         fdl_read.refresh(conn)
         conn.execute("BEGIN")
         for key, table, schema in _XBRL_TABLES:
-            conn.execute(f"DELETE FROM {table} WHERE doc_id IN ({ph})", docs)
+            if key == "files":
+                # ZIP が取れなかった書類の取得記録は残す。
+                if not batch[key]:
+                    continue
+                ids = [row["doc_id"] for row in batch[key]]
+                for destination in (XBRL_FILES_TABLE, XBRL_ASSETS_TABLE):
+                    conn.execute(f"DELETE FROM {destination} WHERE doc_id IN (SELECT unnest(?))", [ids])
+            elif docs:
+                conn.execute(f"DELETE FROM {table} WHERE doc_id IN ({ph})", docs)
             if batch[key]:
                 conn.register("_batch", pa.Table.from_pylist(batch[key], schema=schema))
                 conn.execute(f"INSERT INTO {table} SELECT * FROM _batch")
+                if key == "files":
+                    conn.execute(f"INSERT INTO {XBRL_ASSETS_TABLE} SELECT * FROM _batch")
                 conn.unregister("_batch")
         conn.execute("COMMIT")
         for rows in batch.values():
@@ -539,12 +613,19 @@ def ingest_xbrl(
         docs.clear()
 
     until = fetch_deadline(os.environ.get("EDINET_FETCH_UNTIL"), datetime.now())
-    for i, doc_id in enumerate(doc_ids, 1):
+    for i, doc_id in enumerate(targets, 1):
         if until is not None and datetime.now() >= until:
             logger.info("  stop at %s (EDINET_FETCH_UNTIL), %d/%d docs", until, i - 1, total)
             break
         now = datetime.now()
         raw = client.get_document_xbrl(doc_id)
+        # 取得済み書類の ZIP を補うときは財務データと進捗に触れない。
+        if i > len(doc_ids):
+            if raw and xbrl.instance_from_zip(raw) is not None:
+                batch["files"].extend(keep_zip(folder, doc_id, raw, now))
+            if len(batch["files"]) >= XBRL_BATCH_SIZE:
+                flush()
+            continue
         read = _read_xbrl(doc_id, raw, now)
         read["files"] = keep_zip(folder, doc_id, raw, now)
         for key, rows in read.items():
@@ -668,8 +749,8 @@ def ingest_taxonomy(conn: duckdb.DuckDBPyConnection) -> None:
 
 def _xbrl_docs_to_fetch(
     conn: duckdb.DuckDBPyConnection, keep_zips: bool = False
-) -> list[str]:
-    """XBRL を未取得の書類を、提出日時の新しい順に返す（上限あり）。
+) -> tuple[list[str], list[str]]:
+    """未取得の書類と ZIP だけを補う書類を分けて返す。
 
     ``keep_zips`` のときは、未取得の書類が上限に届かなければ、取得済みで ZIP を
     残していない書類（xbrl_files に行が無いもの）を新しい順に足す。ZIP を残す前に
@@ -681,7 +762,7 @@ def _xbrl_docs_to_fetch(
         if t.strip()
     ]
     if not doc_types:
-        return []
+        return [], []
     cap = int(
         os.environ.get("EDINET_MAX_XBRL_DOCS_PER_RUN", str(DEFAULT_MAX_XBRL_DOCS_PER_RUN))
     )
@@ -705,7 +786,7 @@ def _xbrl_docs_to_fetch(
     conn.unregister("_fetched")
     docs = [r[0] for r in rows]
     if not keep_zips or len(docs) >= cap:
-        return docs
+        return docs, []
     conn.register("_done", _fetched_doc_ids(conn, "xbrl_fetch_progress", "status = 'done'"))
     again = conn.execute(
         f"""
@@ -713,14 +794,16 @@ def _xbrl_docs_to_fetch(
         FROM {DOCUMENTS_TABLE} AS d
         JOIN _done AS p ON d."docID" = p.doc_id
         LEFT JOIN {XBRL_FILES_TABLE} AS f ON d."docID" = f.doc_id
-        WHERE f.doc_id IS NULL
+        WHERE f.doc_id IS NULL AND d."withdrawalStatus" = '0'
+          AND d."disclosureStatus" = '0' AND d."legalStatus" IN ('1', '2')
+          AND d."xbrlFlag" = '1'
         GROUP BY d."docID"
         ORDER BY max(d."submitDateTime") DESC
         LIMIT {cap - len(docs)}
         """
     ).fetchall()
     conn.unregister("_done")
-    return docs + [r[0] for r in again]
+    return docs, [r[0] for r in again]
 
 
 def _fetched_doc_ids(
@@ -817,6 +900,11 @@ def _ensure_xbrl_tables(conn: duckdb.DuckDBPyConnection) -> None:
     )
     conn.execute(
         f"CREATE TABLE IF NOT EXISTS {XBRL_FILES_TABLE} "
+        "(doc_id VARCHAR, sha256 VARCHAR, bytes BIGINT, fetched_at TIMESTAMP)"
+    )
+    # 旧版では取得記録があっても ZIP を配布していない。空の表から始める。
+    conn.execute(
+        f"CREATE TABLE IF NOT EXISTS {XBRL_ASSETS_TABLE} "
         "(doc_id VARCHAR, sha256 VARCHAR, bytes BIGINT, fetched_at TIMESTAMP)"
     )
     cols = ", ".join(f"{f} VARCHAR" for f in affiliates.FIELDS if f != "row_seq")

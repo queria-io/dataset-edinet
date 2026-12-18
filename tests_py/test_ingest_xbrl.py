@@ -127,6 +127,15 @@ def test_keep_zip_and_drop_pushed(tmp_path, monkeypatch):
     (tmp_path / "S3.zip").write_bytes(b"PK")
     monkeypatch.setenv("FDL_WORKING", "work.sqlite")
     main.drop_pushed_zips(conn, tmp_path)
+    assert (tmp_path / "S1.zip").exists()
+    conn.execute("CREATE SCHEMA edinet.filings")
+    query = "SELECT doc_id AS document_id, sha256 FROM edinet._source.xbrl_assets"
+    conn.execute(f"CREATE VIEW edinet.filings.raw_xbrl_files AS {query}")
+    main.drop_pushed_zips(conn, tmp_path)
+    assert (tmp_path / "S1.zip").exists()
+    conn.execute("DROP VIEW edinet.filings.raw_xbrl_files")
+    conn.execute(f"CREATE TABLE edinet.filings.raw_xbrl_files AS {query}")
+    main.drop_pushed_zips(conn, tmp_path)
     assert sorted(p.name for p in tmp_path.iterdir()) == ["S3.zip"]
 
 
@@ -160,8 +169,24 @@ def test_refetch_docs_without_zip(monkeypatch):
             f"SELECT doc_id FROM edinet._source.{table} WHERE {where}"
         ).to_arrow_table(),
     )
+    conn.execute(f"ALTER TABLE {main.DOCUMENTS_TABLE} ADD COLUMN disclosureStatus VARCHAR DEFAULT '0'")
+    conn.execute(f"ALTER TABLE {main.DOCUMENTS_TABLE} ADD COLUMN legalStatus VARCHAR DEFAULT '1'")
     # 未取得の書類が先、ZIP を残していない取得済みの書類はその後
-    assert main._xbrl_docs_to_fetch(conn, keep_zips=True) == ["NEW", "OLD"]
-    assert main._xbrl_docs_to_fetch(conn) == ["NEW"]
+    assert main._xbrl_docs_to_fetch(conn, keep_zips=True) == (["NEW"], ["OLD"])
+    assert main._xbrl_docs_to_fetch(conn) == (["NEW"], [])
     monkeypatch.setenv("EDINET_MAX_XBRL_DOCS_PER_RUN", "1")
-    assert main._xbrl_docs_to_fetch(conn, keep_zips=True) == ["NEW"]
+    assert main._xbrl_docs_to_fetch(conn, keep_zips=True) == (["NEW"], [])
+
+
+def test_zip_only_does_not_replace_existing_facts_or_progress(tmp_path):
+    conn = duckdb.connect()
+    conn.execute("ATTACH ':memory:' AS edinet")
+    conn.execute("CREATE SCHEMA edinet._source")
+    main._ensure_xbrl_tables(conn)
+    for doc in ("S1", "S2"):
+        conn.execute(f"INSERT INTO {main.XBRL_FACTS_TABLE} (doc_id, seq) VALUES (?, 99)", [doc])
+        conn.execute(f"INSERT INTO {main.XBRL_PROGRESS_TABLE} VALUES (?, now(), 1, 'done')", [doc])
+    main.ingest_xbrl(conn, FakeClient(), [], folder=tmp_path, zip_only=["S1", "S2"])
+    assert conn.execute(f"SELECT doc_id FROM {main.XBRL_ASSETS_TABLE}").fetchall() == [("S1",)]
+    assert conn.execute(f"SELECT seq FROM {main.XBRL_FACTS_TABLE}").fetchall() == [(99,), (99,)]
+    assert conn.execute(f"SELECT status FROM {main.XBRL_PROGRESS_TABLE}").fetchall() == [("done",), ("done",)]
