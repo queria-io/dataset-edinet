@@ -15,5 +15,6 @@ sources:
       - name: xbrl_namespaces
       - name: taxonomy_labels
       - name: xbrl_files
+      - name: xbrl_assets
       - name: affiliated_entities
       - name: text_block_tables

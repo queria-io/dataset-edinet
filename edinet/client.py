@@ -66,7 +66,16 @@ class EdinetClient:
             {"type": "1", "Subscription-Key": self._api_key}
         )
         raw = self._request_bytes(f"{DOCUMENT_URL.format(doc_id=doc_id)}?{params}", doc_id)
-        return raw if raw is not None and raw[:2] == b"PK" else None
+        if raw is None or raw.startswith(b"PK"):
+            return raw
+        # HTTP 200 でも本文に API のエラーが返る。認証エラーや制限を欠番扱いしない。
+        try:
+            status = str(json.loads(raw)["metadata"]["status"])
+        except (ValueError, TypeError, KeyError):
+            raise ValueError(f"invalid ZIP response for {doc_id}") from None
+        if status == "404":
+            return None
+        raise RuntimeError(f"EDINET document {doc_id}: API status {status}")
 
     def _request_bytes(self, url: str, doc_id: str) -> bytes | None:
         """書類取得 API のバイナリ (ZIP) を取得する。404 (書類なし/取下げ) は None を返す。"""
