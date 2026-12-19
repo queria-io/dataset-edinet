@@ -9,3 +9,5 @@ where document_type_code = '120'
 qualify row_number() over (
     partition by edinet_code, period_end order by submitted_at desc, document_id desc
 ) = 1
+-- API が会社ごとに行グループを絞って読めるよう、会社の順に並べて書く（dbt_project.yml）
+order by edinet_code, period_end

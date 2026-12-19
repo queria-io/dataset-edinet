@@ -126,3 +126,5 @@ join docs as d using (document_id)
 -- 名前も金額も無い行（注記を表に書いた行など）は除く
 where coalesce(r.facility_name, r.company_name) is not null
     or r.total is not null
+-- API が会社ごとに行グループを絞って読めるよう、会社の順に並べて書く（dbt_project.yml）
+order by edinet_code, period_end, table_number, line_number

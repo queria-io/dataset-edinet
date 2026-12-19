@@ -69,3 +69,5 @@ join docs as d using (document_id)
 -- 名称の無い行、「合計」の行は除く
 where r.customer_name is not null
     and regexp_replace(r.customer_name, '\s+', '', 'g') not in ('計', '合計', '小計')
+-- API が会社ごとに行グループを絞って読めるよう、会社の順に並べて書く（dbt_project.yml）
+order by edinet_code, period_end, line_number

@@ -61,3 +61,5 @@ select
 from wide as w
 join docs as d using (document_id)
 where w.shareholder_name is not null
+-- API が会社ごとに行グループを絞って読めるよう、会社の順に並べて書く（dbt_project.yml）
+order by edinet_code, period_end, rank
