@@ -12,7 +12,9 @@
 
 `scripts/build.sh` は書類取得 API（type=1）の ZIP を `EDINET_XBRL_DIR`（既定は `.xbrl/`）に保存します。`_source.xbrl_files` は取得履歴です。過去に取得しても ZIP を保存できなかった書類が含まれます。
 
-`_source.xbrl_assets` には、配布する ZIP の書類管理番号、SHA-256、バイト数、取得日時を記録します。dbt はこの表から `filings.raw_xbrl_files` を実テーブルとして作ります。ビューにすると tabledoc がアセット列を登録しません。FDL は ZIP を `assets/<sha256>` に保存します。次の取り込み時に、前回の配布表と SHA-256 が一致する ZIP だけを手元から消します。
+`_source.xbrl_assets` には、配布する ZIP の書類管理番号、SHA-256、バイト数、取得日時を記録します。dbt はこの表から `filings.raw_xbrl_files` を実テーブルとして作ります。ビューにすると tabledoc がアセット列を登録しません。FDL は ZIP を `assets/<sha256>` に保存します。次の取り込み時に R2 から ZIP を読み戻し、前回の配布表、手元の ZIP、読み戻した ZIP の SHA-256 がすべて一致した場合だけ、手元の ZIP を削除します。
+
+読み戻せない場合や内容が異なる場合は ZIP を残します。同じ書類を再取得して内容が変わった場合は、別名で保存します。CI の一時ランナーではジョブ終了時に作業領域が破棄されるため、実行をまたいで原本を残すには `EDINET_XBRL_DIR` に永続ストレージを指定してください。
 
 ### 過去の ZIP を復元する
 

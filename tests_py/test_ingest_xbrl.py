@@ -1,6 +1,7 @@
 import io
 import zipfile
 from html import escape
+from unittest.mock import Mock
 
 import duckdb
 import pytest
@@ -120,8 +121,12 @@ def test_keep_zip_and_drop_pushed(tmp_path, monkeypatch):
         ("S1", hashlib.sha256(raw).hexdigest(), len(raw))
     ]
 
+    store = Mock(token="test")
+    store.get.return_value = raw
+    monkeypatch.setattr(main, "open_store", lambda remote: store)
     # fdl のビルドでなければ消さない
     monkeypatch.delenv("FDL_WORKING", raising=False)
+    monkeypatch.setenv("FDL_REMOTE", "https://example.invalid/edinet/")
     main.drop_pushed_zips(conn, tmp_path)
     assert (tmp_path / "S1.zip").exists()
     (tmp_path / "S3.zip").write_bytes(b"PK")
@@ -133,9 +138,11 @@ def test_keep_zip_and_drop_pushed(tmp_path, monkeypatch):
     conn.execute(f"CREATE VIEW edinet.filings.raw_xbrl_files AS {query}")
     main.drop_pushed_zips(conn, tmp_path)
     assert (tmp_path / "S1.zip").exists()
+    store.get.assert_not_called()
     conn.execute("DROP VIEW edinet.filings.raw_xbrl_files")
     conn.execute(f"CREATE TABLE edinet.filings.raw_xbrl_files AS {query}")
     main.drop_pushed_zips(conn, tmp_path)
+    store.get.assert_called_once_with(f"assets/{hashlib.sha256(raw).hexdigest()}")
     assert sorted(p.name for p in tmp_path.iterdir()) == ["S3.zip"]
 
 

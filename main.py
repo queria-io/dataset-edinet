@@ -18,6 +18,7 @@ import json
 import logging
 import os
 import sys
+import tempfile
 import zipfile
 from collections.abc import Generator
 from contextlib import contextmanager
@@ -27,6 +28,7 @@ from pathlib import Path
 import duckdb
 import pyarrow as pa
 from dbt.cli.main import dbtRunner
+from fdl.stores import open_store
 
 
 sys.path.append(str(Path(__file__).parent / "shared" / "scripts"))
@@ -487,18 +489,35 @@ def fetch_deadline(until: str | None, start: datetime) -> datetime | None:
 def keep_zip(folder: Path | None, doc_id: str, raw: bytes | None, now: datetime) -> list[dict]:
     """type=1 の ZIP を ``folder`` に ``<doc_id>.zip`` で置き、xbrl_files の行を返す。
 
+    同じ書類番号で内容が異なる場合は <doc_id>.<sha256>.zip に分ける。
     置いた ZIP は fdl commit --assets がアセット (assets/<sha256>) として上げる。
     ``folder`` が無いときは置かず、行も作らない（行が指すファイルが無いと push が通らない）。
     """
     if folder is None or raw is None:
         return []
-    (folder / f"{doc_id}.zip").write_bytes(raw)
-    return [{"doc_id": doc_id, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw), "fetched_at": now}]
+    digest = hashlib.sha256(raw).hexdigest()
+    path = folder / f"{doc_id}.zip"
+    # 再取得で ZIP の日時だけが変わることもある。未照合の原本は上書きしない。
+    if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        path = folder / f"{doc_id}.{digest}.zip"
+    if path.exists():
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"ZIP already exists with different contents: {path.name}")
+    else:
+        # 書き込み途中の ZIP を次の実行で再利用しない。同時作成でも既存ファイルを守る。
+        with tempfile.NamedTemporaryFile(dir=folder) as tmp:
+            tmp.write(raw)
+            tmp.flush()
+            os.link(tmp.name, path)
+    return [{"doc_id": doc_id, "sha256": digest, "bytes": len(raw), "fetched_at": now}]
 
 
 def drop_pushed_zips(conn: duckdb.DuckDBPyConnection, folder: Path) -> None:
-    """前回の配布表と内容が一致する ZIP だけを消す。旧版のビューは対象外。"""
-    if not os.environ.get("FDL_WORKING") or not conn.execute(
+    """配布表、ローカル、配布先から読み戻した ZIP の SHA-256 が一致したときだけ消す。"""
+    remote = os.environ.get("FDL_REMOTE", "")
+    if not remote.startswith(("https://", "s3://")) or not os.environ.get("FDL_WORKING"):
+        return
+    if not conn.execute(
         """SELECT 1 FROM information_schema.tables WHERE table_catalog = 'edinet'
            AND table_schema = 'filings' AND table_name = 'raw_xbrl_files'
            AND table_type = 'BASE TABLE'"""
@@ -507,8 +526,31 @@ def drop_pushed_zips(conn: duckdb.DuckDBPyConnection, folder: Path) -> None:
     pushed = dict(
         conn.execute("SELECT document_id, sha256 FROM edinet.filings.raw_xbrl_files").fetchall()
     )
+    store = None
     for path in folder.glob("*.zip"):
-        if path.stem in pushed and hashlib.sha256(path.read_bytes()).hexdigest() == pushed[path.stem]:
+        doc_id, _, suffix = path.stem.partition(".")
+        digest = pushed.get(doc_id)
+        if not digest or (suffix and suffix != digest) or path.is_symlink():
+            continue
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            continue
+        try:
+            if store is None:
+                store = open_store(remote)
+                # メンバー認証のない公開 URL は配信キャッシュから返る場合がある。
+                if remote.startswith("https://") and not store.token:
+                    logger.warning("Keeping local ZIPs: no authenticated asset reader")
+                    return
+            body = store.get(f"assets/{digest}")
+        except Exception as error:
+            # 認証・通信エラーを含め、読み戻せなければ次回のビルドで再照合する。
+            logger.warning("Keeping %s: asset read failed (%s)", path.name, type(error).__name__)
+            continue
+        if hashlib.sha256(body).hexdigest() != digest:
+            logger.warning("Keeping %s: remote SHA-256 mismatch", path.name)
+            continue
+        # 通信中にファイルが差し替わっていないことを確認する。
+        if not path.is_symlink() and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
             path.unlink()
 
 
@@ -531,9 +573,12 @@ def restore_zips(
     ).fetchall()
     rows = []
     for doc_id, digest, size, fetched_at in candidates:
-        path = folder / f"{doc_id}.zip"
-        raw = path.read_bytes() if path.is_file() else None
-        if raw is None or hashlib.sha256(raw).hexdigest() != digest:
+        for path in (folder / f"{doc_id}.zip", folder / f"{doc_id}.{digest}.zip"):
+            if path.is_file():
+                raw = path.read_bytes()
+                if hashlib.sha256(raw).hexdigest() == digest:
+                    break
+        else:
             raw = client.get_document_xbrl(doc_id)
         if not raw:
             logger.warning("ZIP unavailable: %s", doc_id)
