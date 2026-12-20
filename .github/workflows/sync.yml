@@ -16,10 +16,12 @@ jobs:
     # Queria への書き込みは GitHub Actions の OIDC で 1 時間のトークンを取って行う
     permissions:
       contents: read
+      actions: read
       id-token: write
     uses: queria-io/dataset-shared/.github/workflows/sync.yml@main
     with:
       dataset_name: edinet
+      edinet_recovery: true
       # 共通の既定 90 分では足りない。run 44873306215 は取得とビルドに 2 時間、
       # fdl push のプロファイルに 2 時間を超えて 240 分で打ち切られた。GitHub のランナーの上限の 360 分にする
       timeout_minutes: 360
