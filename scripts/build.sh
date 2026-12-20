@@ -8,4 +8,6 @@ export FDL_UNDESCRIBED="${FDL_UNDESCRIBED:-hidden}"
 # 渡されないとき (GitHub Actions) はリポジトリの .xbrl に置く。置かないと ZIP がアセットに残らない
 export EDINET_XBRL_DIR="${EDINET_XBRL_DIR:-$PWD/.xbrl}"
 export FDL_ASSETS="${FDL_ASSETS:-$EDINET_XBRL_DIR}"
+# 公開ビルドだけ、取得直後に配布先への保存を確認する。
+export EDINET_UPLOAD_ZIPS=1
 exec "$(dirname "$0")/../shared/scripts/build-fdl.sh" "$@"
