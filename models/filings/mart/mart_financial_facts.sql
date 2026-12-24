@@ -3,9 +3,11 @@
     incremental_strategy='delete+insert',
     unique_key='document_id',
     pre_hook=[
+        "SET preserve_insertion_order = false",
         "CALL edinet.set_option('parquet_row_group_size', 122880, schema => 'filings')",
         "{{ delete_gone_documents(ref('int_financial_facts_signatures')) }}"
-    ]
+    ],
+    post_hook="RESET preserve_insertion_order"
 ) }}
 
 -- 行が 1 億近くあるので、新しい書類と、書類一覧の項目やラベルが変わった書類だけを作る（macros/replace_documents.sql）。

@@ -2,7 +2,11 @@
     materialized='incremental',
     incremental_strategy='delete+insert',
     unique_key='document_id',
-    pre_hook="{{ delete_gone_documents(ref('int_company_text_blocks_signatures')) }}"
+    pre_hook=[
+        "SET preserve_insertion_order = false",
+        "{{ delete_gone_documents(ref('int_company_text_blocks_signatures')) }}"
+    ],
+    post_hook="RESET preserve_insertion_order"
 ) }}
 
 -- 文章が多いので、新しい書類と、会社の項目が変わった書類だけを作る（macros/replace_documents.sql）
@@ -43,29 +47,53 @@ docs as (
     )
 ),
 
+-- 同じ要素が 1 書類に複数あるときは最初の行（空でない行を優先）を使う。本文を集計に載せるとメモリに収まらないので、行の番号だけを集計する
+first_rows as (
+    select document_id, element_id, arg_min(row_sequence, (value is null, row_sequence)) as row_sequence
+    from {{ ref('stg_xbrl_facts') }}
+    where document_id in (select document_id from docs)
+        and element_id in (select element_id from sections)
+        and not is_nil
+    group by document_id, element_id
+),
+
 blocks as (
-    select
-        f.document_id,
-        f.element_id,
-        arg_min(f.value, f.row_sequence) as html
+    select f.document_id, f.element_id, f.value as html
     from {{ ref('stg_xbrl_facts') }} as f
-    where f.document_id in (select document_id from docs)
-        and f.element_id in (select element_id from sections)
-        and not f.is_nil
-    group by f.document_id, f.element_id
+    join first_rows using (document_id, element_id, row_sequence)
+),
+
+-- 並べ替えのメモリを減らすため、本文は並べ替えてから文字列にする
+ordered as (
+    select
+        d.edinet_code,
+        d.securities_code,
+        d.legal_entity_number,
+        d.filer_name,
+        d.fiscal_year,
+        d.period_end,
+        s.section_order,
+        s.section,
+        s.section_title,
+        b.html,
+        d.document_id
+    from blocks as b
+    join sections as s using (element_id)
+    join docs as d using (document_id)
+    order by d.edinet_code, d.period_end, s.section_order
 )
 
 select
-    d.edinet_code,
-    d.securities_code,
-    d.legal_entity_number,
-    d.filer_name,
-    d.fiscal_year,
-    d.period_end,
-    s.section_order,
-    s.section,
-    s.section_title,
-    b.html,
+    edinet_code,
+    securities_code,
+    legal_entity_number,
+    filer_name,
+    fiscal_year,
+    period_end,
+    section_order,
+    section,
+    section_title,
+    html,
     -- HTML の中の改行は表示に関係ないので先に消し、段落・行・見出しの終わりを改行に、
     -- 表のセルの終わりをタブにしてからタグを外し、よく使う文字参照を戻す。
     -- 空白（全角・ノーブレークスペースを含む）だけの行は詰める
@@ -74,7 +102,7 @@ select
             replace(replace(replace(replace(replace(replace(
                 regexp_replace(
                     regexp_replace(
-                        regexp_replace(regexp_replace(b.html, '[\r\n]+', '', 'g'), '(?i)<br\s*/?>|</p>|</tr>|</h[1-6]>|</li>|</div>', chr(10), 'g'),
+                        regexp_replace(regexp_replace(html, '[\r\n]+', '', 'g'), '(?i)<br\s*/?>|</p>|</tr>|</h[1-6]>|</li>|</div>', chr(10), 'g'),
                         '(?i)</t[dh]>', chr(9), 'g'
                     ),
                     '<[^>]*>', '', 'g'
@@ -84,9 +112,6 @@ select
         ),
         chr(10) || chr(9) || ' ' || chr(12288) || chr(160)
     ) as text,
-    d.document_id,
-    'https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?' || d.document_id as source_url
-from blocks as b
-join sections as s using (element_id)
-join docs as d using (document_id)
-order by d.edinet_code, d.period_end, s.section_order
+    document_id,
+    'https://disclosure2.edinet-fsa.go.jp/WZEK0040.aspx?' || document_id as source_url
+from ordered
