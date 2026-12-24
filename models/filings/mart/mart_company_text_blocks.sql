@@ -4,7 +4,7 @@
     unique_key='document_id',
     pre_hook=[
         "SET preserve_insertion_order = false",
-        "{{ delete_gone_documents(ref('int_company_text_blocks_signatures')) }}"
+        "{{ delete_changed_documents(ref('int_company_text_blocks_signatures'), 'int_company_text_blocks_documents') }}"
     ],
     post_hook="RESET preserve_insertion_order"
 ) }}

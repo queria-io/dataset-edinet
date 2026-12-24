@@ -13,6 +13,10 @@ snapshot-paths: ["snapshots"]
 vars:
   public_names: true
 
+# SQL を直したモデルの表を、差分で書く前に消す（macros/replace_documents.sql）
+on-run-start:
+  - "{{ drop_changed_models() }}"
+
 clean-targets:
   - "target"
   - "dbt_packages"

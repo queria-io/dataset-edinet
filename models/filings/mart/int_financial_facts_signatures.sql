@@ -2,11 +2,9 @@
 
 -- financial_facts に入れる書類と、その書類の行を決める値のハッシュ。前回と違う書類だけを financial_facts で作り直す。
 -- 1 度取得した書類のファクトは変わらないので、ハッシュに入れるのは、書類一覧から付ける列・元データの種類・
--- 項目名を引くタクソノミのラベル・相対年度の対応表・モデルの SQL
+-- 項目名を引くタクソノミのラベル・相対年度。code_hash はモデルの SQL のハッシュ
 with docs as (
-    select *
-    from {{ ref('stg_documents') }}
-    qualify row_number() over (partition by document_id order by submitted_at desc) = 1
+    select * from {{ ref('int_latest_documents') }}
 ),
 
 xbrl_docs as (
@@ -41,20 +39,21 @@ document_labels as (
 ),
 
 relative_years as (
-    select md5(string_agg(context_prefix || '=' || coalesce(relative_year, ''), ',' order by context_prefix)) as h
-    from {{ ref('context_relative_years') }}
+    select document_id, string_agg(context_prefix || '=' || coalesce(relative_year, ''), ',' order by context_prefix) as h
+    from (
+        select distinct document_id, split_part(context_id, '_', 1) as context_prefix
+        from {{ ref('stg_xbrl_contexts') }}
+    )
+    join {{ ref('context_relative_years') }} using (context_prefix)
+    group by document_id
 )
 
 select
     s.document_id,
     md5(cast({
-        'code': '{{ models_code_hash([
-            'mart_financial_facts', 'stg_documents', 'stg_xbrl_facts', 'stg_xbrl_contexts',
-            'stg_xbrl_labels', 'stg_xbrl_namespaces', 'stg_csv_facts'
-        ]) }}',
         'source': s.source,
         'labels': l.h,
-        'relative_years': (select h from relative_years),
+        'relative_years': r.h,
         'edinet_code': d.edinet_code,
         'securities_code': d.securities_code,
         'legal_entity_number': d.legal_entity_number,
@@ -63,7 +62,9 @@ select
         'period_end': d.period_end,
         'submit_date': d.submit_date,
         'document_description': d.document_description
-    } as varchar)) as signature
+    } as varchar)) as signature,
+    '{{ models_code_hash('mart_financial_facts') }}' as code_hash
 from sources as s
 left join docs as d using (document_id)
 left join document_labels as l using (document_id)
+left join relative_years as r using (document_id)

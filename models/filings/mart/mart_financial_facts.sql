@@ -5,7 +5,7 @@
     pre_hook=[
         "SET preserve_insertion_order = false",
         "CALL edinet.set_option('parquet_row_group_size', 122880, schema => 'filings')",
-        "{{ delete_gone_documents(ref('int_financial_facts_signatures')) }}"
+        "{{ delete_changed_documents(ref('int_financial_facts_signatures'), 'int_financial_facts_documents') }}"
     ],
     post_hook="RESET preserve_insertion_order"
 ) }}
@@ -22,11 +22,7 @@ with changed as (
 ),
 
 docs as (
-    -- documents は同一 document_id が複数の取得日に現れることがある（一覧の再掲）。
-    -- 結合でファクトが増殖しないよう document_id 単位に 1 行へ畳む。
-    select *
-    from {{ ref('stg_documents') }}
-    qualify row_number() over (partition by document_id order by submitted_at desc) = 1
+    select * from {{ ref('int_latest_documents') }}
 ),
 
 -- XBRL のインスタンスを読めた書類。値の表（テキストブロックの HTML を含む）を全件見ずに済むよう、
