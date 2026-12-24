@@ -40,13 +40,13 @@
 {% endmacro %}
 
 
-{# SQL を直したモデルと、state の無いモデルの表を消す (on-run-start)。消した表は dbt が最初から作る #}
+{# 今回作るモデルのうち、SQL を直したものと state の無いものの表を消す (on-run-start)。消した表は dbt が最初から作る #}
 {% macro drop_changed_models() %}
   {%- if execute and flags.WHICH in ('run', 'build') -%}
     {%- for name, parts in models_by_document().items() -%}
       {%- set node = graph.nodes.values() | selectattr('resource_type', 'equalto', 'model') | selectattr('name', 'equalto', name) | first -%}
       {%- set table = adapter.get_relation(node.database, node.schema, node.alias) -%}
-      {%- if table is not none and not table.is_view -%}
+      {%- if node.unique_id in selected_resources and table is not none and not table.is_view -%}
         {%- set state = adapter.get_relation(node.database, node.schema, parts['state']) -%}
         {%- set same = false -%}
         {%- if state is not none and 'code_hash' in (adapter.get_columns_in_relation(state) | map(attribute='name')) -%}
