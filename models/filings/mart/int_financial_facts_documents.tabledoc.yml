@@ -1,0 +1,3 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+description: financial_facts に入っている書類と、その行を決める値のハッシュ。次の更新で変わった書類を見つけるための中間の表。
+hidden: true
