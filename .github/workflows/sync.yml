@@ -23,6 +23,8 @@ jobs:
       # 共通の既定 90 分では足りない。run 44873306215 は取得とビルドに 2 時間、
       # fdl push のプロファイルに 2 時間を超えて 240 分で打ち切られた。GitHub のランナーの上限の 360 分にする
       timeout_minutes: 360
+      # financial_facts と company_text_blocks を全件作り直すときは、合わせて 8GB ほどを手元に書く
+      free_disk: true
     secrets:
       DISCORD_WEBHOOK_URL: ${{ secrets.DISCORD_WEBHOOK_URL }}
       EDINET_API_KEY: ${{ secrets.EDINET_API_KEY }}

@@ -219,7 +219,7 @@ ASOF LEFT JOIN history AS h
 - `company_segments` には、報告セグメントの行のほかに、報告セグメントの合計・その他・調整額・合計の行があります。報告セグメントだけを足すときは `segment_type = 'segment'` で絞ってください。セグメント利益は会社によって営業利益・経常利益など段階が違うので、`segment_profit_basis` を見て比べてください
 - `company_sga_expenses` の費目は会社が選んで載せたものです。小計（販売費・一般管理費など）を載せる会社もあるので、費目を足しても販管費の合計にはなりません
 - `company_facilities` と `company_main_customers` は、有報の本文の表（HTML）を読んで列に分けたものです。表の列の並びは会社ごとに違うので、見出しの文字で列を選んでいます。会社独自の書き方の表は列がずれたり空になったりするので、大事な値は `source_url` の有報と見比べてください
-- `company_text_blocks` は文章が多いので view です。読むときは `edinet_code`・`fiscal_year`・`section` で絞ってください
+- `company_text_blocks` は文章が多いので、読むときは `edinet_code`・`fiscal_year`・`section` で絞ってください
 
 ## 数字の検証
 

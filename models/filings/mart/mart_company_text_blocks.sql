@@ -1,6 +1,11 @@
-{{ config(materialized='view') }}
+{{ config(
+    materialized='incremental',
+    incremental_strategy='delete+insert',
+    unique_key='document_id',
+    pre_hook="{{ delete_gone_documents(ref('int_company_text_blocks_signatures')) }}"
+) }}
 
--- 文章が多く実体化すると大きくなるので view にする
+-- 文章が多いので、新しい書類と、会社の項目が変わった書類だけを作る（macros/replace_documents.sql）
 
 -- 有価証券報告書の主な記載事項（事業の内容・事業等のリスク・経営者による分析など）の本文を、
 -- 1 書類 × 1 記載事項 1 行に並べる。書類は company_financials と同じ（決算期ごとに最後に提出した有報）。
@@ -33,6 +38,9 @@ docs as (
     select
         document_id, edinet_code, securities_code, legal_entity_number, filer_name, fiscal_year, period_end
     from {{ ref('mart_company_financials') }}
+    where document_id in (
+        {{- changed_documents(ref('int_company_text_blocks_signatures'), 'int_company_text_blocks_documents') }}
+    )
 ),
 
 blocks as (
@@ -81,3 +89,4 @@ select
 from blocks as b
 join sections as s using (element_id)
 join docs as d using (document_id)
+order by d.edinet_code, d.period_end, s.section_order
