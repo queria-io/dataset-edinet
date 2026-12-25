@@ -4,21 +4,21 @@ title:
   en: EDINET company financial analysis metrics by fiscal period
 description:
   ja: |-
-    `company_financials` の値から、財務分析でよく使う指標（EBITDA・フリー・キャッシュ・フロー・粗利率・販管費率・流動比率・D/E レシオ・配当性向・DOE・前期比・3 年の年平均成長率・業種内の順位）を計算し、1 社 1 決算期 1 行にまとめたテーブルです。業種と上場区分の列があるので、`companies` と結合せずに業種ごとの比較ができます。
+    `company_financials` の値から計算した財務分析の指標（EBITDA・粗利率・D/E レシオ・配当性向・成長率・PER・PBR・時価総額・業種内の順位など）を、1 社 1 決算期 1 行にまとめたテーブルです。業種と上場区分の列があります。
 
     - 会社の最新の決算期の行は `is_latest` が true です
-    - 前期比と 3 年の年平均成長率は、同じ会社の前の決算期の行と比べた値です。決算期を変更した年と、間の決算期の行が無い年は NULL です。比べる前の値が 0 以下（赤字）のときも NULL です
+    - `stock_price`・`per`・`pbr`・`market_cap`・`dividend_yield` は決算期末の時点の概算で、今の株価の値ではありません。赤字の決算期は NULL です
     - 検算が合わなかった値は `company_financial_checks` にあります。除いて集計するときは `edinet_code` と `period_end` で除いてください
 
     そのほかの注意は、このテーブルのガイドにあります。
   en: |-
-    Metrics commonly used in financial analysis (EBITDA, free cash flow, gross margin, SG&A ratio, current ratio, debt-to-equity ratio, payout ratio, dividend on equity, year-over-year growth, three-year compound annual growth rate, and rank within the industry), calculated from `company_financials`, with one row per company per fiscal period. The industry and listing status columns allow comparison by industry without joining `companies`.
+    Financial analysis metrics calculated from `company_financials` (EBITDA, gross margin, debt-to-equity ratio, payout ratio, growth rates, PER, PBR, market capitalization, rank within the industry, and others), with one row per company per fiscal period. Includes industry and listing status columns.
 
-    - `is_latest` is true for the company's latest fiscal period
-    - Year-over-year growth and the three-year growth rate compare with the company's earlier fiscal period rows. They are NULL when the fiscal period changed, when an intermediate period is missing, or when the earlier value is zero or negative
-    - Values that failed the cross-checks are listed in `company_financial_checks`. To exclude them, filter by `edinet_code` and `period_end`
+    - `is_latest` is true for the company's latest fiscal period.
+    - `stock_price`, `per`, `pbr`, `market_cap`, and `dividend_yield` are approximate values as of the end of the fiscal period, not current values. They are NULL for loss-making periods.
+    - Values that failed the cross-checks are listed in `company_financial_checks`. To exclude them, filter by `edinet_code` and `period_end`.
 
-    Other notes are in the guide for this table.
+    Other notes are in the guide of this table.
 primary_key: [edinet_code, period_end]
 sources: [disclosure2]
 columns:
@@ -290,6 +290,41 @@ columns:
     description:
       ja: 3 期前と今期の 1 株当たり当期純利益から計算。どちらかが 0 以下なら NULL
       en: Calculated from earnings per share 3 periods earlier and in the current period. NULL if either is 0 or less
+  - name: stock_price
+    title:
+      ja: 決算期末の株価（概算）
+      en: Stock price at fiscal period end (approximate)
+    description:
+      ja: per × 1 株当たり当期純利益（円）。会社が書いた PER から求めた期末の株価。株式分割の調整は有報の 1 株当たり当期純利益と同じ
+      en: per × basic EPS (JPY). Period-end price derived from the PER stated by the company. Adjustment for stock splits follows the basic EPS in the annual securities report
+  - name: per
+    title:
+      ja: 株価収益率（PER）
+      en: Price-earnings ratio (PER)
+    description:
+      ja: 決算期末の株価 ÷ 1 株当たり当期純利益（倍）。company_financials の reported_per のうち、桁の誤りと見られる値を除いたもの。1 株当たり当期純利益が 0 以下なら NULL
+      en: Stock price at fiscal period end ÷ basic EPS (times). reported_per in company_financials, excluding values that appear to have a digit error. NULL when basic EPS is 0 or less
+  - name: pbr
+    title:
+      ja: 株価純資産倍率（PBR）
+      en: Price-to-book ratio (PBR)
+    description:
+      ja: stock_price ÷ 1 株当たり純資産（倍）。1 株当たり純資産が 0 以下なら NULL
+      en: stock_price ÷ net assets per share (times). NULL when net assets per share is 0 or less
+  - name: market_cap
+    title:
+      ja: 決算期末の時価総額（概算）
+      en: Market capitalization at fiscal period end (approximate)
+    description:
+      ja: stock_price × 期末の株数（円）。株数は自己資本 ÷ 1 株当たり純資産で求め、自己株式を含まない。優先株があるなどで株数が普通株の数と合わない行は NULL
+      en: stock_price × number of shares at period end (JPY). The number of shares is equity ÷ net assets per share and excludes treasury shares. NULL for rows where it does not match the number of common shares, for example because of preferred shares
+  - name: dividend_yield
+    title:
+      ja: 配当利回り
+      en: Dividend yield
+    description:
+      ja: 1 株当たり配当額 ÷ stock_price（0.03 なら 3%）。その決算期の配当の実績で、特別配当を含む。株式の分割・併合で配当と株価の単位がそろわない行は NULL
+      en: Dividend per share ÷ stock_price (0.03 is 3%). Based on actual dividends for the fiscal period, including special dividends. NULL for rows where the dividend and the stock price are not on the same share basis because of a stock split or reverse split
   - name: industry_companies
     title:
       ja: 業種の会社数
