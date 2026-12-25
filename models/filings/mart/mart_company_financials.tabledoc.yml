@@ -23,262 +23,588 @@ primary_key: [edinet_code, period_end]
 sources: [disclosure2]
 columns:
   - name: edinet_code
-    title: 提出者EDINETコード
-    description: companies と結合でき、業種や上場区分を取得できる
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
+    description:
+      ja: companies と結合でき、業種や上場区分を取得できる
+      en: Can be joined with companies to get industry, listing category, etc.
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 13桁。houjin_bangou / gbizinfo と結合できる
+      en: 13 digits. Can be joined with houjin_bangou / gbizinfo
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: fiscal_year
-    title: 会計年度
-    description: period_end の年。business_results の year_offset = 0 の行と同じ数え方
+    title:
+      ja: 会計年度
+      en: Fiscal year
+    description:
+      ja: period_end の年。business_results の year_offset = 0 の行と同じ数え方
+      en: Year of period_end. Counted the same way as the year_offset = 0 rows of business_results
   - name: period_start
-    title: 当期会計期間（自）
+    title:
+      ja: 当期会計期間（自）
+      en: Current accounting period (from)
   - name: period_end
-    title: 当期会計期間（至）
+    title:
+      ja: 当期会計期間（至）
+      en: Current accounting period (to)
   - name: accounting_standard
-    title: 会計基準
-    description: Japan GAAP・IFRS・US GAAP。XBRL を取得できず CSV の値だけの書類は NULL
+    title:
+      ja: 会計基準
+      en: Accounting standards
+    description:
+      ja: Japan GAAP・IFRS・US GAAP。XBRL を取得できず CSV の値だけの書類は NULL
+      en: Japan GAAP, IFRS, US GAAP. NULL for documents whose XBRL could not be obtained and that have only CSV values
     dimension: categorical
   - name: is_consolidated
-    title: 連結の値か
-    description: true なら連結、false なら個別（連結財務諸表を作っていない会社）
+    title:
+      ja: 連結の値か
+      en: Whether a consolidated value
+    description:
+      ja: true なら連結、false なら個別（連結財務諸表を作っていない会社）
+      en: true means consolidated, false means non-consolidated (companies that do not prepare consolidated financial statements)
   - name: revenue
-    title: 売上高・営業収益
-    description: 主要な経営指標等の推移の売上高。営業収益・営業総収入で開示する会社はその値、銀行・保険会社は経常収益。建設業で完成工事高だけを開示する会社はその値。IFRS は売上収益（保険会社は保険収益）。会社独自の要素で開示した会社（トヨタ自動車の営業収益、創薬企業の事業収益など）は、主要な経営指標の値。売上の無い会社は NULL
+    title:
+      ja: 売上高・営業収益
+      en: Net sales and operating revenue
+    description:
+      ja: 主要な経営指標等の推移の売上高。営業収益・営業総収入で開示する会社はその値、銀行・保険会社は経常収益。建設業で完成工事高だけを開示する会社はその値。IFRS は売上収益（保険会社は保険収益）。会社独自の要素で開示した会社（トヨタ自動車の営業収益、創薬企業の事業収益など）は、主要な経営指標の値。売上の無い会社は NULL
+      en: Net sales in the trends in major management indicators, etc. For companies that disclose operating revenue or gross operating revenue, that value; for banks and insurance companies, ordinary revenue. For construction companies that disclose only net sales of completed construction contracts, that value. For IFRS, revenue (insurance revenue for insurance companies). For companies that disclose with company-specific elements (Toyota Motor's operating revenue, drug discovery companies' business revenue, etc.), the value from the major management indicators. NULL for companies with no sales
   - name: cost_of_sales
-    title: 売上原価
+    title:
+      ja: 売上原価
+      en: Cost of sales
   - name: gross_profit
-    title: 売上総利益
+    title:
+      ja: 売上総利益
+      en: Gross profit
   - name: sga_expenses
-    title: 販売費及び一般管理費
+    title:
+      ja: 販売費及び一般管理費
+      en: Selling, general and administrative expenses
   - name: operating_income
-    title: 営業利益
-    description: IFRS で営業利益を表示しない会社、米国基準で主要な経営指標に営業利益の無い会社、銀行・保険会社は NULL
+    title:
+      ja: 営業利益
+      en: Operating profit
+    description:
+      ja: IFRS で営業利益を表示しない会社、米国基準で主要な経営指標に営業利益の無い会社、銀行・保険会社は NULL
+      en: NULL for IFRS companies that do not present operating profit, US GAAP companies without operating profit in their key management indicators, and banks and insurers
   - name: non_operating_income
-    title: 営業外収益
-    description: 日本基準だけ。IFRS・米国基準は NULL
+    title:
+      ja: 営業外収益
+      en: Non-operating income
+    description:
+      ja: 日本基準だけ。IFRS・米国基準は NULL
+      en: Japan GAAP only. NULL for IFRS and US GAAP
   - name: non_operating_expenses
-    title: 営業外費用
-    description: 日本基準だけ。IFRS・米国基準は NULL
+    title:
+      ja: 営業外費用
+      en: Non-operating expenses
+    description:
+      ja: 日本基準だけ。IFRS・米国基準は NULL
+      en: Japan GAAP only. NULL for IFRS and US GAAP
   - name: interest_income
-    title: 受取利息
-    description: 日本基準の営業外収益の受取利息。受取利息及び受取配当金をまとめて開示した会社はその値
+    title:
+      ja: 受取利息
+      en: Interest received
+    description:
+      ja: 日本基準の営業外収益の受取利息。受取利息及び受取配当金をまとめて開示した会社はその値
+      en: Interest income in non-operating income under Japan GAAP. For companies that disclose interest and dividend income together, that value
   - name: interest_expenses
-    title: 支払利息
-    description: 日本基準の営業外費用の支払利息
+    title:
+      ja: 支払利息
+      en: Interest expense
+    description:
+      ja: 日本基準の営業外費用の支払利息
+      en: Interest expenses in non-operating expenses under Japan GAAP
   - name: finance_income
-    title: 金融収益
-    description: IFRS だけ。日本基準・米国基準は NULL
+    title:
+      ja: 金融収益
+      en: Financial income
+    description:
+      ja: IFRS だけ。日本基準・米国基準は NULL
+      en: IFRS only. NULL for Japanese GAAP and US GAAP
   - name: finance_costs
-    title: 金融費用
-    description: IFRS だけ。日本基準・米国基準は NULL
+    title:
+      ja: 金融費用
+      en: Financial expenses
+    description:
+      ja: IFRS だけ。日本基準・米国基準は NULL
+      en: IFRS only. NULL for Japanese GAAP and US GAAP
   - name: ordinary_income
-    title: 経常利益
-    description: 日本基準だけ。IFRS・米国基準は NULL
+    title:
+      ja: 経常利益
+      en: Ordinary profit
+    description:
+      ja: 日本基準だけ。IFRS・米国基準は NULL
+      en: Japan GAAP only. NULL for IFRS and US GAAP
   - name: extraordinary_income
-    title: 特別利益
-    description: 日本基準だけ
+    title:
+      ja: 特別利益
+      en: Extraordinary income
+    description:
+      ja: 日本基準だけ
+      en: Japan GAAP only
   - name: extraordinary_loss
-    title: 特別損失
-    description: 日本基準だけ
+    title:
+      ja: 特別損失
+      en: Extraordinary losses
+    description:
+      ja: 日本基準だけ
+      en: Japan GAAP only
   - name: impairment_loss
-    title: 減損損失
-    description: 損益計算書に表示した減損損失。日本基準は特別損失の減損損失、IFRS は減損損失の要素の値。表示しない会社は NULL
+    title:
+      ja: 減損損失
+      en: Impairment losses
+    description:
+      ja: 損益計算書に表示した減損損失。日本基準は特別損失の減損損失、IFRS は減損損失の要素の値。表示しない会社は NULL
+      en: Impairment loss presented in the income statement. Under Japan GAAP, the impairment loss in extraordinary losses; under IFRS, the value of the impairment loss element. NULL for companies that do not present it
   - name: profit_before_tax
-    title: 税引前当期純利益
+    title:
+      ja: 税引前当期純利益
+      en: Income before income taxes
   - name: income_taxes
-    title: 法人税等
-    description: 法人税、住民税及び事業税と法人税等調整額の合計。IFRS は法人所得税費用
+    title:
+      ja: 法人税等
+      en: Income taxes
+    description:
+      ja: 法人税、住民税及び事業税と法人税等調整額の合計。IFRS は法人所得税費用
+      en: Total of corporate, inhabitant and enterprise taxes and deferred tax adjustments. Under IFRS, income tax expense
   - name: net_income
-    title: 親会社株主に帰属する当期純利益
-    description: 個別の値の会社は当期純利益（IFRS は当期利益）。IFRS・米国基準は親会社の所有者に帰属する当期利益
+    title:
+      ja: 親会社株主に帰属する当期純利益
+      en: Net income attributable to owners of parent
+    description:
+      ja: 個別の値の会社は当期純利益（IFRS は当期利益）。IFRS・米国基準は親会社の所有者に帰属する当期利益
+      en: Profit (profit for the period under IFRS) for companies with non-consolidated values. For IFRS and US GAAP, profit attributable to owners of the parent
   - name: comprehensive_income
-    title: 包括利益
-    description: 非支配株主に帰属する分を含む包括利益の合計。連結の会社だけ
+    title:
+      ja: 包括利益
+      en: Comprehensive income
+    description:
+      ja: 非支配株主に帰属する分を含む包括利益の合計。連結の会社だけ
+      en: Total comprehensive income including the portion attributable to non-controlling shareholders. Consolidated companies only
   - name: total_assets
-    title: 総資産
+    title:
+      ja: 総資産
+      en: Total assets
   - name: current_assets
-    title: 流動資産
+    title:
+      ja: 流動資産
+      en: Current assets
   - name: cash_and_equivalents
-    title: 現金及び現金同等物の期末残高
+    title:
+      ja: 現金及び現金同等物の期末残高
+      en: Cash and cash equivalents at end of period
   - name: trade_receivables
-    title: 売上債権
-    description: 受取手形・売掛金（契約資産を含めて開示した会社はその値）。IFRS は営業債権及びその他の債権
+    title:
+      ja: 売上債権
+      en: Trade receivables
+    description:
+      ja: 受取手形・売掛金（契約資産を含めて開示した会社はその値）。IFRS は営業債権及びその他の債権
+      en: Notes and accounts receivable - trade (for companies that disclosed them including contract assets, that value). For IFRS, trade and other receivables
   - name: inventories
-    title: 棚卸資産
-    description: 合計の要素が無い日本基準の書類は、商品及び製品・仕掛品・原材料及び貯蔵品・未成工事支出金・販売用不動産などの内訳を足した値。会社独自の要素の内訳は含まない。どの要素を足したかは seeds/summed_items.csv にある
+    title:
+      ja: 棚卸資産
+      en: Inventories
+    description:
+      ja: 合計の要素が無い日本基準の書類は、商品及び製品・仕掛品・原材料及び貯蔵品・未成工事支出金・販売用不動産などの内訳を足した値。会社独自の要素の内訳は含まない。どの要素を足したかは seeds/summed_items.csv にある
+      en: For Japanese GAAP filings with no total element, the sum of breakdown items such as merchandise and finished goods, work in process, raw materials and supplies, costs on uncompleted construction contracts, and real estate for sale. Breakdowns using company-specific elements are not included. The elements added are listed in seeds/summed_items.csv
   - name: noncurrent_assets
-    title: 固定資産
-    description: IFRS は非流動資産
+    title:
+      ja: 固定資産
+      en: Non-current assets
+    description:
+      ja: IFRS は非流動資産
+      en: Non-current assets for IFRS
   - name: property_plant_and_equipment
-    title: 有形固定資産
-    description: IFRS は有形固定資産（使用権資産を別に表示した会社はそれを含まない）
+    title:
+      ja: 有形固定資産
+      en: Property, plant and equipment
+    description:
+      ja: IFRS は有形固定資産（使用権資産を別に表示した会社はそれを含まない）
+      en: Property, plant and equipment for IFRS (excluding right-of-use assets for companies that present them separately)
   - name: land
-    title: 土地
-    description: 日本基準だけ
+    title:
+      ja: 土地
+      en: Land
+    description:
+      ja: 日本基準だけ
+      en: Japan GAAP only
   - name: buildings_and_structures
-    title: 建物及び構築物（純額）
-    description: 日本基準だけ
+    title:
+      ja: 建物及び構築物（純額）
+      en: Buildings and structures (net)
+    description:
+      ja: 日本基準だけ
+      en: Japan GAAP only
   - name: construction_in_progress
-    title: 建設仮勘定
-    description: 日本基準だけ
+    title:
+      ja: 建設仮勘定
+      en: Construction in progress
+    description:
+      ja: 日本基準だけ
+      en: Japan GAAP only
   - name: intangible_assets
-    title: 無形固定資産
-    description: IFRS は無形資産（のれんを含まない）
+    title:
+      ja: 無形固定資産
+      en: Intangible fixed assets
+    description:
+      ja: IFRS は無形資産（のれんを含まない）
+      en: Intangible assets for IFRS (excluding goodwill)
   - name: goodwill
-    title: のれん
+    title:
+      ja: のれん
+      en: Goodwill
   - name: software
-    title: ソフトウエア
-    description: 日本基準で無形固定資産の内訳として表示した会社だけ
+    title:
+      ja: ソフトウエア
+      en: Software
+    description:
+      ja: 日本基準で無形固定資産の内訳として表示した会社だけ
+      en: Only companies that present it as a breakdown of intangible assets under Japan GAAP
   - name: investment_securities
-    title: 投資有価証券
-    description: 日本基準だけ
+    title:
+      ja: 投資有価証券
+      en: Investment securities
+    description:
+      ja: 日本基準だけ
+      en: Japan GAAP only
   - name: deferred_tax_assets
-    title: 繰延税金資産
+    title:
+      ja: 繰延税金資産
+      en: Deferred tax assets
   - name: total_liabilities
-    title: 負債合計
+    title:
+      ja: 負債合計
+      en: Total liabilities
   - name: current_liabilities
-    title: 流動負債
+    title:
+      ja: 流動負債
+      en: Current liabilities
   - name: trade_payables
-    title: 仕入債務
-    description: 支払手形及び買掛金、または買掛金。IFRS は営業債務及びその他の債務
+    title:
+      ja: 仕入債務
+      en: Trade payables
+    description:
+      ja: 支払手形及び買掛金、または買掛金。IFRS は営業債務及びその他の債務
+      en: Notes and accounts payable, or accounts payable. Under IFRS, trade and other payables
   - name: short_term_loans
-    title: 短期借入金
-    description: 日本基準だけ
+    title:
+      ja: 短期借入金
+      en: Short-term borrowings
+    description:
+      ja: 日本基準だけ
+      en: Japan GAAP only
   - name: commercial_papers
-    title: コマーシャル・ペーパー
-    description: 日本基準だけ
+    title:
+      ja: コマーシャル・ペーパー
+      en: Commercial paper
+    description:
+      ja: 日本基準だけ
+      en: Japan GAAP only
   - name: current_portion_of_long_term_loans
-    title: 1年内返済予定の長期借入金
-    description: 日本基準だけ
+    title:
+      ja: 1年内返済予定の長期借入金
+      en: Long-term borrowings due within 1 year
+    description:
+      ja: 日本基準だけ
+      en: Japan GAAP only
   - name: current_portion_of_bonds
-    title: 1年内償還予定の社債
-    description: 日本基準だけ
+    title:
+      ja: 1年内償還予定の社債
+      en: Bonds due for redemption within 1 year
+    description:
+      ja: 日本基準だけ
+      en: Japan GAAP only
   - name: lease_liabilities_current
-    title: リース債務（流動）
-    description: IFRS はリース負債（流動）
+    title:
+      ja: リース債務（流動）
+      en: Lease obligations (current)
+    description:
+      ja: IFRS はリース負債（流動）
+      en: Lease liabilities (current) for IFRS
   - name: noncurrent_liabilities
-    title: 固定負債
-    description: IFRS は非流動負債
+    title:
+      ja: 固定負債
+      en: Non-current liabilities
+    description:
+      ja: IFRS は非流動負債
+      en: Non-current liabilities for IFRS
   - name: bonds_payable
-    title: 社債
-    description: 日本基準の固定負債の社債
+    title:
+      ja: 社債
+      en: Corporate bonds
+    description:
+      ja: 日本基準の固定負債の社債
+      en: Bonds payable in non-current liabilities under Japan GAAP
   - name: long_term_loans
-    title: 長期借入金
-    description: 日本基準の固定負債の長期借入金
+    title:
+      ja: 長期借入金
+      en: Long-term borrowings
+    description:
+      ja: 日本基準の固定負債の長期借入金
+      en: Long-term borrowings in non-current liabilities under Japan GAAP
   - name: lease_liabilities_noncurrent
-    title: リース債務（固定）
-    description: IFRS はリース負債（非流動）
+    title:
+      ja: リース債務（固定）
+      en: Lease obligations (non-current)
+    description:
+      ja: IFRS はリース負債（非流動）
+      en: Lease liabilities (non-current) for IFRS
   - name: deferred_tax_liabilities
-    title: 繰延税金負債
+    title:
+      ja: 繰延税金負債
+      en: Deferred tax liabilities
   - name: net_defined_benefit_liability
-    title: 退職給付に係る負債
-    description: 個別の値の会社は退職給付引当金を含まない。IFRS は退職給付に係る負債
+    title:
+      ja: 退職給付に係る負債
+      en: Liability for retirement benefits
+    description:
+      ja: 個別の値の会社は退職給付引当金を含まない。IFRS は退職給付に係る負債
+      en: Companies with non-consolidated values do not include the provision for retirement benefits. For IFRS, the liability for retirement benefits
   - name: interest_bearing_debt
-    title: 有利子負債
-    description: 貸借対照表の短期借入金・コマーシャル・ペーパー・1 年内返済予定の長期借入金・社債（1 年内償還予定を含む）・長期借入金の合計。リース債務は含めない。IFRS は「有利子負債」「社債及び借入金」「借入金」「社債」のうち会社が使った粒度の要素を足すので、会社が「有利子負債」にリース負債を含めていればその額も含む。どの要素も無い書類（借入の無い会社と、会社独自の要素だけで書いた会社の両方）は NULL。米国基準は NULL
+    title:
+      ja: 有利子負債
+      en: Interest-bearing debt
+    description:
+      ja: 貸借対照表の短期借入金・コマーシャル・ペーパー・1 年内返済予定の長期借入金・社債（1 年内償還予定を含む）・長期借入金の合計。リース債務は含めない。IFRS は「有利子負債」「社債及び借入金」「借入金」「社債」のうち会社が使った粒度の要素を足すので、会社が「有利子負債」にリース負債を含めていればその額も含む。どの要素も無い書類（借入の無い会社と、会社独自の要素だけで書いた会社の両方）は NULL。米国基準は NULL
+      en: Sum of short-term borrowings, commercial paper, long-term borrowings due within 1 year, bonds (including those to be redeemed within 1 year) and long-term borrowings on the balance sheet. Lease obligations are not included. For IFRS, elements at the granularity the company used among "有利子負債" (interest-bearing liabilities), "社債及び借入金" (bonds and borrowings), "借入金" (borrowings) and "社債" (bonds) are added, so if the company includes lease liabilities in "有利子負債", that amount is also included. NULL for documents with none of these elements (both companies with no borrowings and companies that wrote them only with company-specific elements). NULL for US GAAP
   - name: net_assets
-    title: 純資産
-    description: IFRS は資本合計、米国基準は非支配持分を含む純資産
+    title:
+      ja: 純資産
+      en: Net assets
+    description:
+      ja: IFRS は資本合計、米国基準は非支配持分を含む純資産
+      en: Total equity for IFRS, net assets including non-controlling interests for US GAAP
   - name: capital_stock
-    title: 資本金
-    description: IFRS も資本金
+    title:
+      ja: 資本金
+      en: Share capital
+    description:
+      ja: IFRS も資本金
+      en: Share capital for IFRS too
   - name: capital_surplus
-    title: 資本剰余金
+    title:
+      ja: 資本剰余金
+      en: Capital surplus
   - name: retained_earnings
-    title: 利益剰余金
+    title:
+      ja: 利益剰余金
+      en: Retained earnings
   - name: treasury_stock
-    title: 自己株式
-    description: 純資産から控除する額で、負の値
+    title:
+      ja: 自己株式
+      en: Treasury shares
+    description:
+      ja: 純資産から控除する額で、負の値
+      en: Amount deducted from net assets; a negative value
   - name: owners_equity
-    title: 自己資本
-    description: 日本基準は純資産から新株予約権と非支配株主持分を引いた額。IFRS・米国基準は親会社の所有者に帰属する持分。IFRS で個別の値の会社は資本合計
+    title:
+      ja: 自己資本
+      en: Equity
+    description:
+      ja: 日本基準は純資産から新株予約権と非支配株主持分を引いた額。IFRS・米国基準は親会社の所有者に帰属する持分。IFRS で個別の値の会社は資本合計
+      en: Under Japan GAAP, net assets minus share acquisition rights and non-controlling interests. Under IFRS and US GAAP, equity attributable to owners of the parent. Total equity for IFRS companies with non-consolidated values
   - name: subscription_rights
-    title: 新株予約権
-    description: 日本基準だけ
+    title:
+      ja: 新株予約権
+      en: Share acquisition rights
+    description:
+      ja: 日本基準だけ
+      en: Japan GAAP only
   - name: non_controlling_interests
-    title: 非支配株主持分
-    description: IFRS・米国基準は非支配持分
+    title:
+      ja: 非支配株主持分
+      en: Non-controlling interests
+    description:
+      ja: IFRS・米国基準は非支配持分
+      en: Non-controlling interests for IFRS and US GAAP
   - name: operating_cash_flow
-    title: 営業活動によるキャッシュ・フロー
+    title:
+      ja: 営業活動によるキャッシュ・フロー
+      en: Cash flows from operating activities
   - name: investing_cash_flow
-    title: 投資活動によるキャッシュ・フロー
+    title:
+      ja: 投資活動によるキャッシュ・フロー
+      en: Cash flows from investing activities
   - name: financing_cash_flow
-    title: 財務活動によるキャッシュ・フロー
+    title:
+      ja: 財務活動によるキャッシュ・フロー
+      en: Cash flows from financing activities
   - name: exchange_effect_on_cash
-    title: 現金及び現金同等物に係る換算差額
+    title:
+      ja: 現金及び現金同等物に係る換算差額
+      en: Translation adjustments on cash and cash equivalents
   - name: capital_expenditure
-    title: 有形固定資産の取得による支出
-    description: キャッシュ・フロー計算書の値で、支出は負の値
+    title:
+      ja: 有形固定資産の取得による支出
+      en: Payments for acquisition of property, plant and equipment
+    description:
+      ja: キャッシュ・フロー計算書の値で、支出は負の値
+      en: Value from the cash flow statement; expenditures are negative values
   - name: purchase_of_intangible_assets
-    title: 無形固定資産の取得による支出
-    description: キャッシュ・フロー計算書の値で、支出は負の値
+    title:
+      ja: 無形固定資産の取得による支出
+      en: Payments for acquisition of intangible fixed assets
+    description:
+      ja: キャッシュ・フロー計算書の値で、支出は負の値
+      en: Value from the cash flow statement; expenditures are negative values
   - name: depreciation
-    title: 減価償却費
-    description: 営業活動によるキャッシュ・フローの調整項目の値
+    title:
+      ja: 減価償却費
+      en: Depreciation expense
+    description:
+      ja: 営業活動によるキャッシュ・フローの調整項目の値
+      en: Value of the adjustment item in cash flows from operating activities
   - name: research_and_development_expenses
-    title: 研究開発費
-    description: 有報の「研究開発活動」に記載された研究開発費の総額
+    title:
+      ja: 研究開発費
+      en: Research and development expenses
+    description:
+      ja: 有報の「研究開発活動」に記載された研究開発費の総額
+      en: Total research and development expenses stated in "Research and Development Activities" of the annual securities report
   - name: number_of_employees
-    title: 従業員数
-    description: 連結の値の会社は連結、個別の値の会社は提出会社の当期末の人数
+    title:
+      ja: 従業員数
+      en: Number of employees
+    description:
+      ja: 連結の値の会社は連結、個別の値の会社は提出会社の当期末の人数
+      en: For companies with consolidated values, the consolidated headcount; for companies with non-consolidated values, the filing company's headcount at the end of the current period
   - name: total_issued_shares
-    title: 発行済株式総数
-    description: 提出会社の当期末の値
+    title:
+      ja: 発行済株式総数
+      en: Total number of issued shares
+    description:
+      ja: 提出会社の当期末の値
+      en: Value of the filing company at the end of the current period
   - name: basic_eps
-    title: 1株当たり当期純利益（EPS）
+    title:
+      ja: 1株当たり当期純利益（EPS）
+      en: Earnings per share (EPS)
   - name: diluted_eps
-    title: 潜在株式調整後1株当たり当期純利益
-    description: 主要な経営指標の値。潜在株式の無い会社は NULL
+    title:
+      ja: 潜在株式調整後1株当たり当期純利益
+      en: Net income per 1 share, diluted
+    description:
+      ja: 主要な経営指標の値。潜在株式の無い会社は NULL
+      en: Value from the major management indicators. NULL for companies with no potential shares
   - name: bps
-    title: 1株当たり純資産（BPS）
-    description: IFRS は 1 株当たり親会社所有者帰属持分、米国基準は 1 株当たり株主資本
+    title:
+      ja: 1株当たり純資産（BPS）
+      en: Book value per share (BPS)
+    description:
+      ja: IFRS は 1 株当たり親会社所有者帰属持分、米国基準は 1 株当たり株主資本
+      en: Equity attributable to owners of the parent per share for IFRS, shareholders' equity per share for US GAAP
   - name: dividend_per_share
-    title: 1株当たり配当額
-    description: 提出会社の当期の年間配当額
+    title:
+      ja: 1株当たり配当額
+      en: Dividend per share
+    description:
+      ja: 提出会社の当期の年間配当額
+      en: Annual dividend of the filing company for the current period
   - name: interim_dividend_per_share
-    title: 1株当たり中間配当額
-    description: 提出会社の値。主要な経営指標に載せた会社だけ
+    title:
+      ja: 1株当たり中間配当額
+      en: Interim dividend per share
+    description:
+      ja: 提出会社の値。主要な経営指標に載せた会社だけ
+      en: Value for the filing company. Only for companies that list it in the key management indicators
   - name: dividends_paid
-    title: 配当金の支払額
-    description: キャッシュ・フロー計算書の親会社の株主への配当金の支払額で、支出は負の値。IFRS で親会社の所有者への配当の要素が無い会社は配当金の支払額の要素の値。米国基準は NULL
+    title:
+      ja: 配当金の支払額
+      en: Dividends paid
+    description:
+      ja: キャッシュ・フロー計算書の親会社の株主への配当金の支払額で、支出は負の値。IFRS で親会社の所有者への配当の要素が無い会社は配当金の支払額の要素の値。米国基準は NULL
+      en: Dividends paid to shareholders of the parent in the cash flow statement; expenditures are negative values. For IFRS companies with no element for dividends to owners of the parent, the value of the dividends paid element. NULL for US GAAP
   - name: reported_roe
-    title: 自己資本利益率（会社の開示値）
-    description: 主要な経営指標に会社が載せた値。0.1 なら 10%。計算方法は会社ごとに違うことがあるので、比べるときは roe を使う
+    title:
+      ja: 自己資本利益率（会社の開示値）
+      en: Return on equity (company-disclosed value)
+    description:
+      ja: 主要な経営指標に会社が載せた値。0.1 なら 10%。計算方法は会社ごとに違うことがあるので、比べるときは roe を使う
+      en: Value the company reported in the major management indicators. 0.1 means 10%. The calculation method may differ by company, so use roe for comparisons
   - name: reported_equity_ratio
-    title: 自己資本比率（会社の開示値）
-    description: 主要な経営指標に会社が載せた値。IFRS は親会社所有者帰属持分比率
+    title:
+      ja: 自己資本比率（会社の開示値）
+      en: Equity ratio (company-disclosed value)
+    description:
+      ja: 主要な経営指標に会社が載せた値。IFRS は親会社所有者帰属持分比率
+      en: Value the company reported in the major management indicators. For IFRS, the ratio of equity attributable to owners of the parent
   - name: reported_per
-    title: 株価収益率（会社の開示値）
-    description: 主要な経営指標に会社が載せた当期末の PER（倍）
+    title:
+      ja: 株価収益率（会社の開示値）
+      en: Price-earnings ratio (value disclosed by the company)
+    description:
+      ja: 主要な経営指標に会社が載せた当期末の PER（倍）
+      en: PER (times) at the end of the current period as reported by the company in the major management indicators
   - name: reported_payout_ratio
-    title: 配当性向（会社の開示値）
-    description: 主要な経営指標に会社が載せた提出会社の配当性向。0.3 なら 30%
+    title:
+      ja: 配当性向（会社の開示値）
+      en: Payout ratio (as disclosed by the company)
+    description:
+      ja: 主要な経営指標に会社が載せた提出会社の配当性向。0.3 なら 30%
+      en: Payout ratio of the filing company as reported in the major management indicators. 0.3 means 30%
   - name: operating_margin
-    title: 営業利益率
+    title:
+      ja: 営業利益率
+      en: Operating margin
     description: operating_income / revenue
   - name: roe
-    title: 自己資本利益率（ROE）
-    description: net_income を期首と期末の owners_equity の平均で割った値。期首の値は同じ有報に載った前期末の値
+    title:
+      ja: 自己資本利益率（ROE）
+      en: Return on equity (ROE)
+    description:
+      ja: net_income を期首と期末の owners_equity の平均で割った値。期首の値は同じ有報に載った前期末の値
+      en: net_income divided by the average of owners_equity at the beginning and end of the period. The beginning value is the previous period-end value reported in the same annual securities report
   - name: roa
-    title: 総資産利益率（ROA）
-    description: net_income を期首と期末の total_assets の平均で割った値
+    title:
+      ja: 総資産利益率（ROA）
+      en: Return on assets (ROA)
+    description:
+      ja: net_income を期首と期末の total_assets の平均で割った値
+      en: net_income divided by the average of total_assets at the beginning and end of the period
   - name: equity_ratio
-    title: 自己資本比率
-    description: owners_equity / total_assets。債務超過なら負の値
+    title:
+      ja: 自己資本比率
+      en: Equity ratio
+    description:
+      ja: owners_equity / total_assets。債務超過なら負の値
+      en: owners_equity / total_assets. Negative if liabilities exceed assets
   - name: revenue_growth
-    title: 売上高の前期比
-    description: revenue を同じ有報に載った前期の値で割って 1 を引いた値（0.05 なら 5% 増）。決算期を変更した年は月数の違う期間どうしの比
+    title:
+      ja: 売上高の前期比
+      en: Net sales change from previous period
+    description:
+      ja: revenue を同じ有報に載った前期の値で割って 1 を引いた値（0.05 なら 5% 増）。決算期を変更した年は月数の違う期間どうしの比
+      en: revenue divided by the previous period value carried in the same annual securities report, minus 1 (0.05 means a 5% increase). For years in which the fiscal year end changed, this is a ratio between periods with different numbers of months
   - name: document_id
-    title: 書類管理番号
-    description: 値を取った有報。documents / financial_facts と結合できる
+    title:
+      ja: 書類管理番号
+      en: Document control number
+    description:
+      ja: 値を取った有報。documents / financial_facts と結合できる
+      en: Annual securities report from which the value was taken. Can be joined to documents / financial_facts
   - name: submit_date
-    title: 提出日
+    title:
+      ja: 提出日
+      en: Submission date
   - name: source_url
-    title: 出典 URL
-    description: EDINET の書類の閲覧ページ
+    title:
+      ja: 出典 URL
+      en: Source URL
+    description:
+      ja: EDINET の書類の閲覧ページ
+      en: EDINET document viewing page

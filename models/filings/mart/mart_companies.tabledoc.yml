@@ -10,41 +10,83 @@ description:
 sources: [disclosure2]
 columns:
   - name: edinet_code
-    title: EDINETコード
-    description: E+5桁。documents と edinet_code で結合できる
+    title:
+      ja: EDINETコード
+      en: EDINET code
+    description:
+      ja: E+5桁。documents と edinet_code で結合できる
+      en: E + 5 digits. Can be joined with documents on edinet_code
   - name: submitter_type
-    title: 提出者種別
-    description: 内国法人・組合、外国法人 等
+    title:
+      ja: 提出者種別
+      en: Filer type
+    description:
+      ja: 内国法人・組合、外国法人 等
+      en: Domestic corporations and partnerships, foreign corporations, etc.
     dimension: categorical
   - name: listing_status
-    title: 上場区分
-    description: 上場 / 非上場
+    title:
+      ja: 上場区分
+      en: Listing category
+    description:
+      ja: 上場 / 非上場
+      en: '"上場" (listed) / "非上場" (unlisted)'
     dimension: categorical
   - name: is_consolidated
-    title: 連結の有無
+    title:
+      ja: 連結の有無
+      en: Whether consolidated
   - name: capital
-    title: 資本金
-    description: 出典CSVの単位のまま
+    title:
+      ja: 資本金
+      en: Share capital
+    description:
+      ja: 出典CSVの単位のまま
+      en: In the unit of the source CSV
   - name: fiscal_year_end
-    title: 決算日
-    description: 5月31日 等の月日
+    title:
+      ja: 決算日
+      en: Account closing date
+    description:
+      ja: 5月31日 等の月日
+      en: Month and day such as "5月31日" (May 31)
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
     dimension: categorical
   - name: filer_name_en
-    title: 提出者名（英字）
+    title:
+      ja: 提出者名（英字）
+      en: Filer name (in Latin letters)
   - name: filer_name_kana
-    title: 提出者名（ヨミ）
+    title:
+      ja: 提出者名（ヨミ）
+      en: Filer name (reading)
   - name: address
-    title: 所在地
-    description: 市区町村名から始まり、都道府県名は付かない
+    title:
+      ja: 所在地
+      en: Location
+    description:
+      ja: 市区町村名から始まり、都道府県名は付かない
+      en: Starts from the municipality name, without the prefecture name
   - name: industry
-    title: 提出者業種
+    title:
+      ja: 提出者業種
+      en: Filer industry
     dimension: categorical
   - name: securities_code
-    title: 証券コード
-    description: 末尾0付き5桁。非上場は空
+    title:
+      ja: 証券コード
+      en: Securities code
+    description:
+      ja: 末尾0付き5桁。非上場は空
+      en: 5 digits with a trailing 0. Empty for unlisted
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 13桁。houjin_bangou / gbizinfo と結合できる
+      en: 13 digits. Can be joined with houjin_bangou / gbizinfo
     entity: legal_entity

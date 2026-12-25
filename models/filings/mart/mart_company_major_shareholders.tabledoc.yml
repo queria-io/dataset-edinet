@@ -21,37 +21,79 @@ primary_key: [edinet_code, period_end, rank]
 sources: [disclosure2]
 columns:
   - name: edinet_code
-    title: 提出者EDINETコード
-    description: companies と結合でき、業種や上場区分を取得できる
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
+    description:
+      ja: companies と結合でき、業種や上場区分を取得できる
+      en: Can be joined with companies to get industry, listing category, etc.
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 13桁。houjin_bangou / gbizinfo と結合できる
+      en: 13 digits. Can be joined with houjin_bangou / gbizinfo
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: fiscal_year
-    title: 会計年度
-    description: period_end の年
+    title:
+      ja: 会計年度
+      en: Fiscal year
+    description:
+      ja: period_end の年
+      en: Year of period_end
   - name: period_end
-    title: 当期会計期間（至）
+    title:
+      ja: 当期会計期間（至）
+      en: Current accounting period (to)
   - name: rank
-    title: 順番
-    description: 有報の大株主の表の上からの順番（1 から）
+    title:
+      ja: 順番
+      en: Sequence
+    description:
+      ja: 有報の大株主の表の上からの順番（1 から）
+      en: Order from the top in the major shareholders table of the annual securities report (from 1)
   - name: shareholder_name
-    title: 氏名又は名称
+    title:
+      ja: 氏名又は名称
+      en: Name
   - name: shareholder_address
-    title: 住所
+    title:
+      ja: 住所
+      en: Address
   - name: shares_held
-    title: 所有株式数
-    description: 株
+    title:
+      ja: 所有株式数
+      en: Number of shares held
+    description:
+      ja: 株
+      en: Shares
   - name: shareholding_ratio
-    title: 持株比率
-    description: 発行済株式（自己株式を除く）の総数に対する所有株式数の割合。0〜1
+    title:
+      ja: 持株比率
+      en: Shareholding ratio
+    description:
+      ja: 発行済株式（自己株式を除く）の総数に対する所有株式数の割合。0〜1
+      en: Ratio of shares held to the total number of issued shares (excluding treasury shares). 0 to 1
   - name: document_id
-    title: 書類管理番号
-    description: 値を取った有報。documents / financial_facts と結合できる
+    title:
+      ja: 書類管理番号
+      en: Document control number
+    description:
+      ja: 値を取った有報。documents / financial_facts と結合できる
+      en: Annual securities report from which the value was taken. Can be joined to documents / financial_facts
   - name: source_url
-    title: 出典 URL
-    description: EDINET の書類の閲覧ページ
+    title:
+      ja: 出典 URL
+      en: Source URL
+    description:
+      ja: EDINET の書類の閲覧ページ
+      en: EDINET document viewing page

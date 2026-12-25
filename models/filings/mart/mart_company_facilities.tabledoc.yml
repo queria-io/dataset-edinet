@@ -25,85 +25,187 @@ primary_key: [edinet_code, period_end, table_number, line_number]
 sources: [disclosure2]
 columns:
   - name: edinet_code
-    title: 提出者EDINETコード
-    description: companies と結合でき、業種や上場区分を取得できる
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
+    description:
+      ja: companies と結合でき、業種や上場区分を取得できる
+      en: Can be joined with companies to get industry, listing category, etc.
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 13桁。houjin_bangou / gbizinfo と結合できる
+      en: 13 digits. Can be joined with houjin_bangou / gbizinfo
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: fiscal_year
-    title: 会計年度
-    description: period_end の年
+    title:
+      ja: 会計年度
+      en: Fiscal year
+    description:
+      ja: period_end の年
+      en: Year of period_end
   - name: period_end
-    title: 当期会計期間（至）
+    title:
+      ja: 当期会計期間（至）
+      en: Current accounting period (to)
   - name: line_number
-    title: 行の番号
-    description: 書類の設備の表を上から数えた行の番号（1 から）
+    title:
+      ja: 行の番号
+      en: Row number
+    description:
+      ja: 書類の設備の表を上から数えた行の番号（1 から）
+      en: Row number in the facilities table of the document, counted from the top (from 1)
   - name: table_number
-    title: 表の番号
-    description: 書類の設備の表を上から数えた番号（1 から）。改ページで分かれた表は別の番号になる
+    title:
+      ja: 表の番号
+      en: Table number
+    description:
+      ja: 書類の設備の表を上から数えた番号（1 から）。改ページで分かれた表は別の番号になる
+      en: Number of the facilities table in the document, counted from the top (from 1). Tables split by page breaks get separate numbers
   - name: section
-    title: 区分
-    description: 表の前の見出しの文字（「提出会社」「国内子会社」「在外子会社」など）
+    title:
+      ja: 区分
+      en: Category
+    description:
+      ja: 表の前の見出しの文字（「提出会社」「国内子会社」「在外子会社」など）
+      en: Heading text before the table ("提出会社" (reporting company), "国内子会社" (domestic subsidiaries), "在外子会社" (overseas subsidiaries), etc.)
   - name: entity_type
-    title: 区分の種類
-    description: reporting_company = 提出会社、domestic_subsidiary = 国内子会社、overseas_subsidiary = 在外子会社。見出しで決まらない表は NULL
+    title:
+      ja: 区分の種類
+      en: Category type
+    description:
+      ja: reporting_company = 提出会社、domestic_subsidiary = 国内子会社、overseas_subsidiary = 在外子会社。見出しで決まらない表は NULL
+      en: reporting_company = filing company, domestic_subsidiary = domestic subsidiary, overseas_subsidiary = overseas subsidiary. NULL for tables where the heading does not determine it
     dimension: categorical
   - name: company_name
-    title: 会社名
-    description: 子会社の表の会社名
+    title:
+      ja: 会社名
+      en: Company name
+    description:
+      ja: 子会社の表の会社名
+      en: Company name in the subsidiary table
   - name: facility_name
-    title: 事業所名
-    description: 事業所名・店舗名などの列の 1 行目。括弧の所在地は location に分けている
+    title:
+      ja: 事業所名
+      en: Establishment name
+    description:
+      ja: 事業所名・店舗名などの列の 1 行目。括弧の所在地は location に分けている
+      en: Line 1 of the column for establishment name, store name, etc. The location in parentheses is split into location
   - name: location
-    title: 所在地
-    description: 事業所名の後ろに括弧で書かれた所在地
+    title:
+      ja: 所在地
+      en: Location
+    description:
+      ja: 事業所名の後ろに括弧で書かれた所在地
+      en: Location written in parentheses after the establishment name
   - name: segment_name
-    title: セグメントの名称
+    title:
+      ja: セグメントの名称
+      en: Segment name
   - name: description
-    title: 設備の内容
+    title:
+      ja: 設備の内容
+      en: Equipment details
   - name: buildings_and_structures
-    title: 建物及び構築物
-    description: 帳簿価額（円）
+    title:
+      ja: 建物及び構築物
+      en: Buildings and structures
+    description:
+      ja: 帳簿価額（円）
+      en: Book value (yen)
   - name: machinery_and_equipment
-    title: 機械装置及び運搬具
-    description: 帳簿価額（円）
+    title:
+      ja: 機械装置及び運搬具
+      en: Machinery, equipment and vehicles
+    description:
+      ja: 帳簿価額（円）
+      en: Book value (yen)
   - name: land
-    title: 土地
-    description: 帳簿価額（円）
+    title:
+      ja: 土地
+      en: Land
+    description:
+      ja: 帳簿価額（円）
+      en: Book value (yen)
   - name: land_area
-    title: 土地の面積
+    title:
+      ja: 土地の面積
+      en: Land area
     description: ㎡
   - name: leased_land_area
-    title: 賃借している土地の面積
-    description: 有報が角括弧で書いた面積（㎡）
+    title:
+      ja: 賃借している土地の面積
+      en: Area of leased land
+    description:
+      ja: 有報が角括弧で書いた面積（㎡）
+      en: Area that the annual securities report states in square brackets (㎡)
   - name: lease_assets
-    title: リース資産
-    description: 帳簿価額（円）
+    title:
+      ja: リース資産
+      en: Leased assets
+    description:
+      ja: 帳簿価額（円）
+      en: Book value (yen)
   - name: right_of_use_assets
-    title: 使用権資産
-    description: 帳簿価額（円）
+    title:
+      ja: 使用権資産
+      en: Right-of-use assets
+    description:
+      ja: 帳簿価額（円）
+      en: Book value (yen)
   - name: construction_in_progress
-    title: 建設仮勘定
-    description: 帳簿価額（円）
+    title:
+      ja: 建設仮勘定
+      en: Construction in progress
+    description:
+      ja: 帳簿価額（円）
+      en: Book value (yen)
   - name: other_assets
-    title: その他
-    description: 帳簿価額（円）。会社が「その他」にまとめた科目
+    title:
+      ja: その他
+      en: Other
+    description:
+      ja: 帳簿価額（円）。会社が「その他」にまとめた科目
+      en: Book value (yen). Accounts the company grouped into "その他" (other)
   - name: total_book_value
-    title: 帳簿価額の合計
-    description: 円。科目に分けず帳簿価額だけを載せる表はその値
+    title:
+      ja: 帳簿価額の合計
+      en: Total carrying amount
+    description:
+      ja: 円。科目に分けず帳簿価額だけを載せる表はその値
+      en: yen. For tables that list only the carrying amount without breaking it into accounts, that value
   - name: employees
-    title: 従業員数
+    title:
+      ja: 従業員数
+      en: Number of employees
   - name: temporary_employees
-    title: 臨時従業員数
-    description: 従業員数の後ろに括弧で書かれた人数（多くは年間の平均人員）
+    title:
+      ja: 臨時従業員数
+      en: Number of temporary employees
+    description:
+      ja: 従業員数の後ろに括弧で書かれた人数（多くは年間の平均人員）
+      en: Number written in parentheses after the number of employees (mostly the annual average number of personnel)
   - name: document_id
-    title: 書類管理番号
-    description: 値を取った有報。documents / financial_facts と結合できる
+    title:
+      ja: 書類管理番号
+      en: Document control number
+    description:
+      ja: 値を取った有報。documents / financial_facts と結合できる
+      en: Annual securities report from which the value was taken. Can be joined to documents / financial_facts
   - name: source_url
-    title: 出典 URL
-    description: EDINET の書類の閲覧ページ
+    title:
+      ja: 出典 URL
+      en: Source URL
+    description:
+      ja: EDINET の書類の閲覧ページ
+      en: EDINET document viewing page
