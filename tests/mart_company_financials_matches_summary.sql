@@ -45,7 +45,7 @@ summary as (
         max(f.numeric_value) as summary_value
     from {{ ref('mart_financial_facts') }} as f
     join pairs as p on f.element_id = p.summary_element_id
-    where f.document_type_code = '120'
+    where f.document_type_code in ('120', '130')
         and f.unit_id = 'JPY'
         and f.context_id in (
             'CurrentYearDuration', 'CurrentYearInstant',

@@ -4,7 +4,7 @@
 -- 業種と上場区分は companies の今の値。前期比・3 年の年平均成長率は、同じ会社の前の決算期の行と比べる。
 -- 決算期を変えた年は前の決算期と期間の長さが違うので、前期比と年平均成長率は NULL にする
 with financials as (
-    select * from {{ ref('mart_company_financials') }}
+    select * exclude (is_amended, original_document_id) from {{ ref('mart_company_financials') }}
 ),
 
 companies as (
