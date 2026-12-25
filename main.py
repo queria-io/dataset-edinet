@@ -58,6 +58,8 @@ XBRL_NAMESPACES_TABLE = "edinet._source.xbrl_namespaces"
 TAXONOMY_LABELS_TABLE = "edinet._source.taxonomy_labels"
 XBRL_PROGRESS_TABLE = "edinet._source.xbrl_fetch_progress"
 AFFILIATES_TABLE = "edinet._source.affiliated_entities"
+# 保存済みの結果を作った読み取りの番号（name ごとに 1 行）
+PARSER_VERSIONS_TABLE = "edinet._source.parser_versions"
 TEXT_TABLES_TABLE = "edinet._source.text_block_tables"
 XBRL_FILES_TABLE = "edinet._source.xbrl_files"
 XBRL_ASSETS_TABLE = "edinet._source.xbrl_assets"
@@ -320,8 +322,13 @@ def ingest() -> None:
         ingest_xbrl(conn, client, xbrl_doc_ids, folder, zip_only)
         fdl_read.refresh(conn)
         ingest_taxonomy(conn)
-        if os.environ.get("EDINET_REPARSE_AFFILIATES") == "1":
+        # 読み方を直した後の最初のビルドで、取得済みの書類を読み直す（EDINET には取りに行かない）
+        if (
+            os.environ.get("EDINET_REPARSE_AFFILIATES") == "1"
+            or _parser_version(conn, "affiliated_entities") != affiliates.PARSER_VERSION
+        ):
             reparse_affiliates(conn)
+            _set_parser_version(conn, "affiliated_entities", affiliates.PARSER_VERSION)
         if os.environ.get("EDINET_REPARSE_TEXT_TABLES") == "1" or backfill_text_tables:
             reparse_text_tables(conn)
 
@@ -673,6 +680,20 @@ def reparse_affiliates(conn: duckdb.DuckDBPyConnection) -> None:
         conn.unregister("_batch")
     conn.execute("COMMIT")
     logger.info("reparsed affiliated entities: %d rows from %d docs", len(rows), len(found))
+
+
+def _parser_version(conn: duckdb.DuckDBPyConnection, name: str) -> int | None:
+    """保存済みの結果を作った読み取りの番号（まだ記録が無ければ None）。"""
+    conn.execute(f"CREATE TABLE IF NOT EXISTS {PARSER_VERSIONS_TABLE} (name VARCHAR, version INTEGER)")
+    row = conn.execute(f"SELECT max(version) FROM {PARSER_VERSIONS_TABLE} WHERE name = ?", [name]).fetchone()
+    return row[0] if row else None
+
+
+def _set_parser_version(conn: duckdb.DuckDBPyConnection, name: str, version: int) -> None:
+    conn.execute("BEGIN")
+    conn.execute(f"DELETE FROM {PARSER_VERSIONS_TABLE} WHERE name = ?", [name])
+    conn.execute(f"INSERT INTO {PARSER_VERSIONS_TABLE} VALUES (?, ?)", [name, version])
+    conn.execute("COMMIT")
 
 
 def _is_empty(conn: duckdb.DuckDBPyConnection, table: str) -> bool:
