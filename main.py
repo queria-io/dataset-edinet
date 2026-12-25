@@ -656,22 +656,26 @@ def reparse_affiliates(conn: duckdb.DuckDBPyConnection) -> None:
     値の表は大きいので、書類を束ごとに読む。
     """
     doc_ids = _fetched_doc_ids(conn, "xbrl_fetch_progress")["doc_id"].to_pylist()
-    found: list[tuple] = []
+    rows: list[dict] = []
+    found = 0
     for start in range(0, len(doc_ids), REPARSE_BATCH_DOCS):
         # 値の表を全件読むので 1 時間を超えることがある。束ごとにトランザクションの外で張り直す
         fdl_read.refresh(conn)
         conn.register("_docs", pa.table({"doc_id": doc_ids[start : start + REPARSE_BATCH_DOCS]}))
-        found += conn.execute(
+        batch = conn.execute(
             f"SELECT f.doc_id, f.element_id, f.context_id, f.value FROM {XBRL_FACTS_TABLE} AS f "
             "JOIN _docs USING (doc_id) WHERE f.element_id = ?",
             [AFFILIATES_ELEMENT],
         ).fetchall()
         conn.unregister("_docs")
-    rows = [
-        row
-        for doc_id, element_id, context_id, value in found
-        for row in _affiliate_rows(doc_id, [{"element_id": element_id, "context_id": context_id, "value": value}])
-    ]
+        # HTML は束ごとに読んで捨てる（全書類分を持つとメモリが足りなくなる）
+        rows += [
+            row
+            for doc_id, element_id, context_id, value in batch
+            for row in _affiliate_rows(doc_id, [{"element_id": element_id, "context_id": context_id, "value": value}])
+        ]
+        found += len(batch)
+        logger.info("  reparse %d/%d docs", min(start + REPARSE_BATCH_DOCS, len(doc_ids)), len(doc_ids))
     conn.execute("BEGIN")
     conn.execute(f"DELETE FROM {AFFILIATES_TABLE}")
     if rows:
@@ -679,7 +683,7 @@ def reparse_affiliates(conn: duckdb.DuckDBPyConnection) -> None:
         conn.execute(f"INSERT INTO {AFFILIATES_TABLE} SELECT * FROM _batch")
         conn.unregister("_batch")
     conn.execute("COMMIT")
-    logger.info("reparsed affiliated entities: %d rows from %d docs", len(rows), len(found))
+    logger.info("reparsed affiliated entities: %d rows from %d docs", len(rows), found)
 
 
 def _parser_version(conn: duckdb.DuckDBPyConnection, name: str) -> int | None:
