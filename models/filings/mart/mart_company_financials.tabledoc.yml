@@ -282,3 +282,19 @@ columns:
   - name: source_url
     title: 出典 URL
     description: EDINET の書類の閲覧ページ
+metrics:
+  - {name: revenue, agg: sum, expr: revenue}
+annotations:
+  queria:
+    metrics:
+      revenue:
+        title: {ja: 売上高, en: Revenue}
+        aliases: [売上, 売上収益, 営業収益, sales]
+        unit: {ja: 円, en: yen}
+        time: {column: period_end}
+        by:
+          - {column: edinet_code, label: filer_name}
+        chart: [rank, trend]
+        caveats:
+          ja: 有価証券報告書に載った各決算期の値です。連結財務諸表のある会社は連結、無い会社は個別の値です。訂正有報による訂正は反映していません。
+          en: Values for each fiscal period from annual securities reports. Consolidated where the company prepares consolidated statements, non-consolidated otherwise. Amendments are not reflected.
