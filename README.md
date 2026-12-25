@@ -26,7 +26,7 @@
 | `filings.financial_facts` | 1 行が 1 要素・1 コンテキスト。有価証券報告書・半期報告書の財務データの本体 |
 | `filings.company_financials` | 1 行が 1 社・1 決算期。有報の損益・貸借対照表・キャッシュ・フローの主要な項目と営業利益率・ROE などの指標を、会計基準をまたいで統一したもの |
 | `filings.company_financials_semiannual` | 1 行が 1 社・1 中間期。半期報告書の同じ項目を `company_financials` と同じ列にまとめたもの（ROE・ROA は無し） |
-| `filings.company_metrics` | 1 行が 1 社・1 決算期。`company_financials` から計算した EBITDA・フリー・キャッシュ・フロー・粗利率・販管費率・流動比率・D/E レシオ・配当性向・DOE・前期比・3 年の年平均成長率・業種内の順位と、業種・上場区分 |
+| `filings.company_metrics` | 1 行が 1 社・1 決算期。`company_financials` から計算した EBITDA・フリー・キャッシュ・フロー・粗利率・販管費率・流動比率・D/E レシオ・配当性向・DOE・前期比・3 年の年平均成長率・決算期末の PER・PBR・時価総額・配当利回り・業種内の順位と、業種・上場区分 |
 | `filings.industry_benchmarks` | 1 行が 1 業種・1 会計年度・1 指標。`company_metrics` の指標の業種内の四分位数と中央値 |
 | `filings.company_financial_checks` | 1 行が 1 件の検算の不一致。`company_financials` の値のうち、総資産 = 負債 + 純資産 などの検算が合わなかったもの |
 | `filings.company_financial_history` | 1 行が 1 書類。有報と訂正有報の財務の値を、EDINET で公表された日時とともに並べたもの。ある時点で公表済みだった値を引ける |
@@ -217,7 +217,8 @@ ASOF LEFT JOIN history AS h
 - 営業利益・当期純利益・1 株当たり当期純利益の前期比と 3 年の年平均成長率は、同じ会社の前の決算期の行と比べます。決算期を変更した年、間の決算期の行が無い年、比べる前の値が 0 以下の年は NULL です。売上高の前期比（`revenue_growth`）だけは、`company_financials` と同じく同じ有報に載った前期の値と比べた値です
 - 配当性向は 1 株当たり配当額 / 1 株当たり当期純利益です。配当は提出会社（個別）の値、1 株当たり当期純利益は連結の会社は連結の値なので、会社が有報に載せる配当性向（個別）とは違うことがあります
 - 業種内の順位は、証券コードのある会社の中で業種・会計年度ごとに数えます。業種と上場区分は EDINETコードリストの今の値です
-- 株価は EDINET に無いので、PER・PBR・配当利回りなどの株価を使う指標は計算していません。会社が有報の「主要な経営指標等の推移」に書いた期末の PER は、`company_financials` の `reported_per` にあります
+- 株価は EDINET に無いので、`company_metrics` の `stock_price` は、会社が有報の「主要な経営指標等の推移」に書いた期末の PER（`company_financials` の `reported_per`）に 1 株当たり当期純利益を掛けて求めています。`pbr`・`market_cap`・`dividend_yield` はこの株価から計算した、決算期末の時点の値です。PER は丸めて書かれているので、株価と時価総額は概算です
+- 時価総額の株数は自己資本 / 1 株当たり純資産で、自己株式を含みません。株価を使う指標は、赤字の決算期（PER が書かれない）、PER の桁の誤りと見られる行、株数や配当の単位がそろわない行では NULL です。条件は `company_metrics` の列の説明にあります
 - `industry_benchmarks` は、`company_metrics` の指標を業種・会計年度ごとに集計した四分位数です。会社の値と同じ業種・会計年度の行を並べると、業種の中での位置がわかります
 - `company_segments`・`company_sga_expenses`・`company_major_shareholders`・`company_cross_shareholdings`・`company_text_blocks` は、`company_financials` と同じ書類（決算期ごとに最後に提出した有報）から作っています。`edinet_code` と `period_end` で `company_financials` と結合できます
 - `company_segments` には、報告セグメントの行のほかに、報告セグメントの合計・その他・調整額・合計の行があります。報告セグメントだけを足すときは `segment_type = 'segment'` で絞ってください。セグメント利益は会社によって営業利益・経常利益など段階が違うので、`segment_profit_basis` を見て比べてください
@@ -231,7 +232,7 @@ ASOF LEFT JOIN history AS h
 
 - `company_financial_checks` に、検算が合わなかった値を 1 件 1 行で載せます。検算は、総資産 = 負債 + 純資産、売上総利益 ≦ 売上高 - 売上原価、損益計算書と「主要な経営指標等の推移」の当期純利益の一致、売上高が前後の決算期の 100 倍を超えて跳ねていないこと、有利子負債 ≦ 負債合計 の 5 つです。外れ値に見える値を使う前に、この表に載っていないかを確かめてください
 - ビルドのたびに、どれかの検算で `company_financials` の 1% を超える行が合わなくなったら失敗します（`tests/mart_company_financial_checks_within_limits.sql`）。会社の記載の誤りは毎年いくらか出ますが、対応表の誤りは多くの会社で同時に合わなくなるので、ここで止まります
-- `company_metrics` は、1 社 1 決算期 1 行であること、指標の値の範囲（流動比率・D/E レシオ・配当性向が負にならない、順位が 1 から業種の会社数まで）、会社ごとに最新の行がちょうど 1 行であることを検査します
+- `company_metrics` は、1 社 1 決算期 1 行であること、指標の値の範囲（流動比率・D/E レシオ・配当性向・PER・PBR・時価総額が負にならない、順位が 1 から業種の会社数まで）、会社ごとに最新の行がちょうど 1 行であることを検査します
 
 営業利益 = 売上総利益 - 販売費及び一般管理費 は検算に使いません。小売・外食の多くは不動産賃貸などの営業収入を売上総利益の後に足すので、正しい値でも合わないためです。
 

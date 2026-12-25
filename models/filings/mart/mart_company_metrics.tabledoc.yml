@@ -4,22 +4,24 @@ title:
   en: EDINET company financial analysis metrics by fiscal period
 description:
   ja: |-
-    `company_financials` の値から、財務分析でよく使う指標（EBITDA・フリー・キャッシュ・フロー・粗利率・販管費率・流動比率・D/E レシオ・配当性向・DOE・前期比・3 年の年平均成長率・業種内の順位）を計算し、1 社 1 決算期 1 行にまとめたテーブルです。業種と上場区分の列があるので、`companies` と結合せずに業種ごとの比較ができます。
+    `company_financials` の値から、財務分析でよく使う指標（EBITDA・フリー・キャッシュ・フロー・粗利率・販管費率・流動比率・D/E レシオ・配当性向・DOE・前期比・3 年の年平均成長率・PER・PBR・時価総額・配当利回り・業種内の順位）を計算し、1 社 1 決算期 1 行にまとめたテーブルです。業種と上場区分の列があるので、`companies` と結合せずに業種ごとの比較ができます。
 
     - 会社の最新の決算期の行は `is_latest` が true です
     - 前期比と 3 年の年平均成長率は、同じ会社の前の決算期の行と比べた値です。決算期を変更した年と、間の決算期の行が無い年は NULL です。比べる前の値が 0 以下（赤字）のときも NULL です
     - 業種内の順位は、証券コードのある会社の中で、業種（`industry`）と会計年度（`fiscal_year`）ごとに大きい順に数えた順位です
     - 業種と上場区分は EDINETコードリストの今の値です。過去に業種を変えた会社も、今の業種で数えます
-    - 株価は EDINET に無いので、PER・PBR などの株価を使う指標はありません
+    - `stock_price`・`per`・`pbr`・`market_cap`・`dividend_yield` は決算期末（`period_end`）の時点の値で、今の株価の値ではありません。EDINET に株価は無いので、有報に会社が書いた PER に 1 株当たり当期純利益を掛けて期末の株価を求めています。PER は丸めて書かれているので、株価と時価総額は概算です
+    - 赤字の決算期は PER が書かれないので、株価を使う指標はすべて NULL です。PER の桁の誤りと見られる行（翌期の有報の同じ期の値の 10 倍を超える行と、同じ有報の前期から株価が 30 倍を超えて増えた行）も NULL です
     - 検算が合わなかった値は `company_financial_checks` にあります。除いて集計するときは `edinet_code` と `period_end` で除いてください
   en: |-
-    Metrics commonly used in financial analysis (EBITDA, free cash flow, gross margin, SG&A ratio, current ratio, debt-to-equity ratio, payout ratio, dividend on equity, year-over-year growth, three-year compound annual growth rate, and rank within the industry), calculated from `company_financials`, with one row per company per fiscal period. The industry and listing status columns allow comparison by industry without joining `companies`.
+    Metrics commonly used in financial analysis (EBITDA, free cash flow, gross margin, SG&A ratio, current ratio, debt-to-equity ratio, payout ratio, dividend on equity, year-over-year growth, three-year compound annual growth rate, PER, PBR, market capitalization, dividend yield, and rank within the industry), calculated from `company_financials`, with one row per company per fiscal period. The industry and listing status columns allow comparison by industry without joining `companies`.
 
     - `is_latest` is true for the company's latest fiscal period.
     - Year-over-year growth and the three-year growth rate compare with the company's earlier fiscal period rows. They are NULL when the fiscal period changed, when an intermediate period is missing, or when the earlier value is zero or negative.
     - Ranks within the industry are counted in descending order among companies with a securities code, by industry (`industry`) and fiscal year (`fiscal_year`).
     - Industry and listing status are the current values in the EDINET Code List.
-    - EDINET has no stock prices, so there are no price-based metrics such as PER and PBR.
+    - `stock_price`, `per`, `pbr`, `market_cap`, and `dividend_yield` are as of the end of the fiscal period (`period_end`), not current values. EDINET has no stock prices, so the period-end price is calculated by multiplying the PER stated in the annual securities report by basic EPS. The stated PER is rounded, so prices and market capitalization are approximate.
+    - No PER is stated for loss-making periods, so all price-based metrics are NULL. They are also NULL when the stated PER appears to have a digit error (more than 10 times the value for the same period in the next report, or a price more than 30 times the previous period in the same report).
     - Values that failed the cross-checks are listed in `company_financial_checks`. To exclude them, filter by `edinet_code` and `period_end`.
 primary_key: [edinet_code, period_end]
 sources: [disclosure2]
@@ -146,6 +148,21 @@ columns:
   - name: eps_cagr_3y
     title: 1 株当たり当期純利益の 3 年の年平均成長率
     description: 3 期前と今期の 1 株当たり当期純利益から計算。どちらかが 0 以下なら NULL
+  - name: stock_price
+    title: 決算期末の株価（概算）
+    description: per × 1 株当たり当期純利益（円）。会社が書いた PER から求めた期末の株価。株式分割の調整は有報の 1 株当たり当期純利益と同じ
+  - name: per
+    title: 株価収益率（PER）
+    description: 決算期末の株価 ÷ 1 株当たり当期純利益（倍）。company_financials の reported_per のうち、桁の誤りと見られる値を除いたもの。1 株当たり当期純利益が 0 以下なら NULL
+  - name: pbr
+    title: 株価純資産倍率（PBR）
+    description: stock_price ÷ 1 株当たり純資産（倍）。1 株当たり純資産が 0 以下なら NULL
+  - name: market_cap
+    title: 決算期末の時価総額（概算）
+    description: stock_price × 期末の株数（円）。株数は自己資本 ÷ 1 株当たり純資産で求め、自己株式を含まない。優先株があるなどで株数が普通株の数と合わない行は NULL
+  - name: dividend_yield
+    title: 配当利回り
+    description: 1 株当たり配当額 ÷ stock_price（0.03 なら 3%）。その決算期の配当の実績で、特別配当を含む。株式の分割・併合で配当と株価の単位がそろわない行は NULL
   - name: industry_companies
     title: 業種の会社数
     description: 同じ業種・同じ会計年度で、証券コードのある会社の数
