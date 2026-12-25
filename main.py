@@ -700,6 +700,20 @@ def _set_parser_version(conn: duckdb.DuckDBPyConnection, name: str, version: int
     conn.execute("COMMIT")
 
 
+def _parser_version(conn: duckdb.DuckDBPyConnection, name: str) -> int | None:
+    """保存済みの結果を作った読み取りの番号（まだ記録が無ければ None）。"""
+    conn.execute(f"CREATE TABLE IF NOT EXISTS {PARSER_VERSIONS_TABLE} (name VARCHAR, version INTEGER)")
+    row = conn.execute(f"SELECT max(version) FROM {PARSER_VERSIONS_TABLE} WHERE name = ?", [name]).fetchone()
+    return row[0] if row else None
+
+
+def _set_parser_version(conn: duckdb.DuckDBPyConnection, name: str, version: int) -> None:
+    conn.execute("BEGIN")
+    conn.execute(f"DELETE FROM {PARSER_VERSIONS_TABLE} WHERE name = ?", [name])
+    conn.execute(f"INSERT INTO {PARSER_VERSIONS_TABLE} VALUES (?, ?)", [name, version])
+    conn.execute("COMMIT")
+
+
 def _is_empty(conn: duckdb.DuckDBPyConnection, table: str) -> bool:
     return conn.execute(f"SELECT count(*) FROM (SELECT 1 FROM {table} LIMIT 1)").fetchone()[0] == 0
 
