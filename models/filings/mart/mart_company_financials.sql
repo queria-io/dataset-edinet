@@ -11,7 +11,11 @@ with hidden as (
 )
 
 select
-    * exclude (document_type_code, original_document_id, submitted_at, fiscal_period_end, document_id, submit_date, source_url),
+    * exclude (document_type_code, original_document_id, submitted_at, fiscal_period_end, document_id, submit_date, source_url)
+    -- 訂正有報は書類一覧に証券コードが無いことがあるので、同じ決算期の書類の証券コードで埋める
+    replace (
+        coalesce(securities_code, any_value(securities_code) over (partition by edinet_code, period_end)) as securities_code
+    ),
     document_type_code = '130' as is_amended,
     document_id,
     original_document_id,
