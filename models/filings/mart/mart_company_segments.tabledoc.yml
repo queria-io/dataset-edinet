@@ -8,19 +8,17 @@ description:
 
     - 書類は `company_financials` と同じで、決算期ごとに最後に提出した有報の当期の値です
     - セグメントの行のほかに、報告セグメントの合計・その他・調整額（消去又は全社）・合計の行があります。どの行かは `segment_type` で分かります。報告セグメントだけを足すときは `segment_type = 'segment'` で絞ってください
-    - セグメント利益は、会社が業績の評価に使う段階の利益で書かれます（営業利益・経常利益など）。どの段階かは `segment_profit_basis` にあります
-    - 連結財務諸表を作らない会社は、個別のセグメント情報を載せています（`is_consolidated` が false）
     - 単一セグメントの会社や、セグメント情報を XBRL の値で書いていない書類は行がありません
-    - 金額は円です。どの XBRL の要素を何の列にしたかは、リポジトリの `seeds/segment_items.csv` にあります
+
+    そのほかの注意は、このテーブルのガイドにあります。
   en: |-
     The segment information in annual securities reports, one row per document and segment. Use it to compare revenue, profit, assets and employees by business or region.
 
-    - Documents are the same as in `company_financials`: the current-period values of the last annual report submitted for each fiscal period.
-    - Besides the segment rows, there are rows for the total of reportable segments, other segments, reconciling items (eliminations and corporate) and the grand total. `segment_type` tells which. To add up reportable segments only, filter on `segment_type = 'segment'`.
-    - Segment profit is reported at the level of profit the company uses to evaluate performance (operating income, ordinary income, and so on). The level is in `segment_profit_basis`.
-    - Companies that do not prepare consolidated statements report non-consolidated segment information (`is_consolidated` is false).
-    - Companies with a single segment, and documents that do not tag segment information as XBRL values, have no rows.
-    - Amounts are in yen. The mapping from XBRL elements to columns is in `seeds/segment_items.csv` in the repository.
+    - Documents are the same as in `company_financials`: the current-period values of the last annual report submitted for each fiscal period
+    - Besides the segment rows, there are rows for the total of reportable segments, other segments, reconciling items (eliminations and corporate) and the grand total. `segment_type` tells which. To add up reportable segments only, filter on `segment_type = 'segment'`
+    - Companies with a single segment, and documents that do not tag segment information as XBRL values, have no rows
+
+    Other notes are in the guide for this table.
 primary_key: [edinet_code, period_end, segment_member]
 sources: [disclosure2]
 columns:
