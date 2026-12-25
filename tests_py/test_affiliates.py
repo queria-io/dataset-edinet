@@ -148,3 +148,36 @@ def test_category_row_spanning_all_columns():
     html = "<p>（連結子会社）</p><table>" + HEAD + ROW.format("㈱A", "東京都", "10", "100", "－")
     html += '<tr><td colspan="6">（持分法適用関連会社）</td></tr>' + ROW.format("㈱B", "大阪", "5", "30", "－") + "</table>"
     assert _names(html) == [("連結子会社", "㈱A"), ("持分法適用関連会社", "㈱B")]
+
+
+# 区分の見出しに会社の数が付く型。区分ごとに表が分かれ、最後の表は被所有割合
+COUNTED = """
+<h4>(1) 連結子会社　　２社</h4>
+<table>
+<tr><td>名称</td><td>住所</td><td>資本金(百万円)</td><td>主要な事業の内容</td><td>議決権の所有割合(％)</td><td>関係内容</td></tr>
+<tr><td>㈱エー</td><td>東京都千代田区</td><td>100</td><td>保険業</td><td>100.0</td><td>－</td></tr>
+<tr><td>㈱ビー</td><td>東京都大田区</td><td>10</td><td>銀行業</td><td>100.0</td><td>－</td></tr>
+</table>
+<h4>(2) 持分法適用関連会社　１社</h4>
+<table>
+<tr><td>名称</td><td>住所</td><td>資本金(百万円)</td><td>主要な事業の内容</td><td>議決権の所有割合(％)</td><td>関係内容</td></tr>
+<tr><td>㈱シー</td><td>東京都港区</td><td>50</td><td>決済事業</td><td>20.0</td><td>－</td></tr>
+</table>
+<h4>(3) その他の関係会社　　１社</h4>
+<table>
+<tr><td>名称</td><td>住所</td><td>資本金(百万円)</td><td>主要な事業の内容</td><td>議決権の被所有割合(％)</td><td>関係内容</td></tr>
+<tr><td>ディー株式会社</td><td>東京都港区</td><td>1,000</td><td>子会社の経営管理</td><td>17.4</td><td>－</td></tr>
+</table>
+"""
+
+
+def test_category_heading_with_company_count():
+    rows = parse_affiliated_entities(COUNTED)
+    assert [(r["category"], r["name"]) for r in rows] == [
+        ("連結子会社", "㈱エー"),
+        ("連結子会社", "㈱ビー"),
+        ("持分法適用関連会社", "㈱シー"),
+        ("その他の関係会社", "ディー株式会社"),
+    ]
+    assert category_of("連結子会社：8社") == "連結子会社"
+    assert category_of("その他17社") is None
