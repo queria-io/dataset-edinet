@@ -348,6 +348,8 @@ DBT_BUILD: tuple[tuple[str, ...], ...] = (
         "mart_company_financials_balance_sheet_balances",
         "mart_company_financials_matches_summary",
         "mart_company_financials_matches_next_year",
+        # 有価証券報告書の公表値との照合。値が変わったら公開しない
+        "published_values_match",
     ),
     ("docs", "generate"),
 )
