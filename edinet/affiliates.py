@@ -48,7 +48,7 @@ _FRAGMENT = re.compile(
 # 子会社の売上高などを並べた「主要な損益情報等」の表の見出し
 _SUMMARY_WORDS = ("売上高", "経常利益", "純資産額", "営業収益")
 
-# 読み方を直したら 1 つ上げる。保存済みの結果の番号と違うと、main.py が取得済みの書類を読み直す
+# 読み方を直したら 1 つ上げる。EDINET_REPARSE_AFFILIATES=1 のビルドが、読み直した結果の番号として記録する
 PARSER_VERSION = 2
 
 FIELDS = (

@@ -322,11 +322,8 @@ def ingest() -> None:
         ingest_xbrl(conn, client, xbrl_doc_ids, folder, zip_only)
         fdl_read.refresh(conn)
         ingest_taxonomy(conn)
-        # 読み方を直した後の最初のビルドで、取得済みの書類を読み直す（EDINET には取りに行かない）
-        if (
-            os.environ.get("EDINET_REPARSE_AFFILIATES") == "1"
-            or _parser_version(conn, "affiliated_entities") != affiliates.PARSER_VERSION
-        ):
+        # 取得済みの書類の読み直し（EDINET には取りに行かない）。メモリを多く使うので、指定したビルドだけで行う
+        if os.environ.get("EDINET_REPARSE_AFFILIATES") == "1":
             reparse_affiliates(conn)
             _set_parser_version(conn, "affiliated_entities", affiliates.PARSER_VERSION)
         if os.environ.get("EDINET_REPARSE_TEXT_TABLES") == "1" or backfill_text_tables:
@@ -686,14 +683,8 @@ def reparse_affiliates(conn: duckdb.DuckDBPyConnection) -> None:
     logger.info("reparsed affiliated entities: %d rows from %d docs", len(rows), found)
 
 
-def _parser_version(conn: duckdb.DuckDBPyConnection, name: str) -> int | None:
-    """保存済みの結果を作った読み取りの番号（まだ記録が無ければ None）。"""
-    conn.execute(f"CREATE TABLE IF NOT EXISTS {PARSER_VERSIONS_TABLE} (name VARCHAR, version INTEGER)")
-    row = conn.execute(f"SELECT max(version) FROM {PARSER_VERSIONS_TABLE} WHERE name = ?", [name]).fetchone()
-    return row[0] if row else None
-
-
 def _set_parser_version(conn: duckdb.DuckDBPyConnection, name: str, version: int) -> None:
+    conn.execute(f"CREATE TABLE IF NOT EXISTS {PARSER_VERSIONS_TABLE} (name VARCHAR, version INTEGER)")
     conn.execute("BEGIN")
     conn.execute(f"DELETE FROM {PARSER_VERSIONS_TABLE} WHERE name = ?", [name])
     conn.execute(f"INSERT INTO {PARSER_VERSIONS_TABLE} VALUES (?, ?)", [name, version])
