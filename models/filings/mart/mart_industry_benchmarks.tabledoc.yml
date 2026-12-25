@@ -21,22 +21,44 @@ primary_key: [industry, fiscal_year, metric]
 sources: [disclosure2]
 columns:
   - name: industry
-    title: 業種
-    description: EDINETコードリストの提出者業種（東証 33 業種など）。今の値
+    title:
+      ja: 業種
+      en: Industry
+    description:
+      ja: EDINETコードリストの提出者業種（東証 33 業種など）。今の値
+      en: Filer industry in the EDINET code list (such as the 33 TSE industries). Current value
     dimension: categorical
   - name: fiscal_year
-    title: 会計年度
-    description: company_metrics の fiscal_year（決算期の末日の年）
+    title:
+      ja: 会計年度
+      en: Fiscal year
+    description:
+      ja: company_metrics の fiscal_year（決算期の末日の年）
+      en: fiscal_year of company_metrics (year of the last day of the fiscal period)
   - name: metric
-    title: 指標
-    description: company_metrics の列の名前（operating_margin・roe など）
+    title:
+      ja: 指標
+      en: Indicator
+    description:
+      ja: company_metrics の列の名前（operating_margin・roe など）
+      en: Column name of company_metrics (operating_margin, roe, etc.)
     dimension: categorical
   - name: companies
-    title: 会社数
-    description: その指標の値があった会社の数
+    title:
+      ja: 会社数
+      en: Number of companies
+    description:
+      ja: その指標の値があった会社の数
+      en: Number of companies that had a value for the indicator
   - name: p25
-    title: 第 1 四分位数
+    title:
+      ja: 第 1 四分位数
+      en: 1st quartile
   - name: median
-    title: 中央値
+    title:
+      ja: 中央値
+      en: Median
   - name: p75
-    title: 第 3 四分位数
+    title:
+      ja: 第 3 四分位数
+      en: 3rd quartile
