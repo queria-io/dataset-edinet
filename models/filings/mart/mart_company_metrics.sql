@@ -2,7 +2,9 @@
 
 -- company_financials から、財務分析でよく使う指標を 1 社 × 1 決算期 1 行で計算する。
 -- 業種と上場区分は companies の今の値。前期比・3 年の年平均成長率は、同じ会社の前の決算期の行と比べる。
--- 決算期を変えた年は前の決算期と期間の長さが違うので、前期比と年平均成長率は NULL にする
+-- 決算期を変えた年は前の決算期と期間の長さが違うので、前期比と年平均成長率は NULL にする。
+-- 期末の株価は EDINET に無いので、会社が書いた PER（期末の株価 ÷ EPS）に EPS を掛けて求める。
+-- 株価を使う指標（PBR・時価総額・配当利回り）は、その株価から計算する
 with financials as (
     select * exclude (is_amended, original_document_id) from {{ ref('mart_company_financials') }}
 ),
@@ -10,6 +12,51 @@ with financials as (
 companies as (
     select edinet_code, industry, listing_status
     from {{ ref('mart_companies') }}
+),
+
+-- 有報の「主要な経営指標等の推移」に書かれた 1 つ前の決算期の PER と EPS
+prior_year_figures as (
+    select
+        edinet_code,
+        period_end,
+        min(per) as per,
+        min(per * basic_eps) as stock_price
+    from {{ ref('mart_business_results') }}
+    where year_offset = -1 and per > 0 and basic_eps > 0
+    group by edinet_code, period_end
+),
+
+-- 会社が書いた PER から求めた期末の株価。PER の桁の誤りを 2 つの方法で見つけて NULL にする。
+-- 1. 翌期の有報に書かれた同じ期の PER の 10 倍を超える（後の有報で直されている）
+-- 2. 同じ有報の前期の株価（分割の調整済み）の 30 倍を超える
+stock_prices as (
+    select
+        f.edinet_code,
+        f.period_end,
+        f.reported_per as per,
+        f.basic_eps * f.reported_per as stock_price
+    from financials as f
+    left join prior_year_figures as same_report
+        on same_report.edinet_code = f.edinet_code
+        and same_report.period_end = f.period_end
+    left join prior_year_figures as next_report
+        on next_report.edinet_code = f.edinet_code
+        and date_trunc('month', next_report.period_end) = date_trunc('month', f.period_end + interval 1 year)
+    where f.basic_eps > 0
+        and f.reported_per > 0
+        and coalesce(f.reported_per <= next_report.per * 10, true)
+        and coalesce(f.basic_eps * f.reported_per <= same_report.stock_price * 30, true)
+),
+
+-- 期末の株数（自己株式を除く）は、自己資本 ÷ BPS で求める。EPS・BPS と同じく株式分割の調整後の株数になる
+priced as (
+    select
+        f.*,
+        s.per,
+        s.stock_price,
+        f.owners_equity / nullif(f.bps, 0) as outstanding_shares
+    from financials as f
+    left join stock_prices as s using (edinet_code, period_end)
 ),
 
 ordered as (
@@ -21,6 +68,7 @@ ordered as (
         lag(f.operating_income) over w as operating_income_prior,
         lag(f.net_income) over w as net_income_prior,
         lag(f.basic_eps) over w as basic_eps_prior,
+        lag(f.total_issued_shares) over w as total_issued_shares_prior,
         lag(f.period_end, 3) over w as period_end_3y,
         lag(f.revenue, 3) over w as revenue_3y,
         lag(f.operating_income, 3) over w as operating_income_3y,
@@ -32,7 +80,7 @@ ordered as (
         lag(f.operating_cash_flow) over w as operating_cash_flow_prior,
         lag(f.operating_cash_flow, 2) over w as operating_cash_flow_2y,
         f.period_end = max(f.period_end) over (partition by f.edinet_code) as is_latest
-    from financials as f
+    from priced as f
     left join companies as c using (edinet_code)
     window w as (partition by f.edinet_code order by f.period_end)
 ),
@@ -100,6 +148,21 @@ metrics as (
             then round(power(net_income / net_income_3y, 1 / 3) - 1, 4) end as net_income_cagr_3y,
         case when has_3y and basic_eps_3y > 0 and basic_eps > 0
             then round(power(basic_eps / basic_eps_3y, 1 / 3) - 1, 4) end as eps_cagr_3y,
+        round(stock_price, 2) as stock_price,
+        per,
+        case when bps > 0 then round(stock_price / bps, 2) end as pbr,
+        -- 優先株のある会社は自己資本 ÷ BPS が普通株の数にならない。発行済株式総数以下か、
+        -- 純利益 ÷ EPS（期中平均の株数）との差が 5% 以内のときだけ使う
+        case when bps > 0 and (
+            outstanding_shares <= total_issued_shares
+            or abs(outstanding_shares / nullif(net_income / nullif(basic_eps, 0), 0) - 1) <= 0.05
+        ) then round(stock_price * outstanding_shares) end as market_cap,
+        -- 株式の分割・併合をした期は、EPS だけが分割後の値で、配当は分割前の値（または中間と期末の混在）のことがある。
+        -- 期末の株数が発行済株式総数と合わない行と、発行済株式総数が前期の 1.2 倍以上か 0.8 倍以下の行は NULL にする
+        case when outstanding_shares between total_issued_shares * 0.5 and total_issued_shares * 1.05
+            and coalesce(total_issued_shares > total_issued_shares_prior * 0.8
+                and total_issued_shares < total_issued_shares_prior * 1.2, true)
+            then round(dividend_per_share / nullif(stock_price, 0), 4) end as dividend_yield,
         -- 業種内の順位は、証券コードのある会社（その決算期に上場していた会社）の中で数える
         securities_code is not null and industry is not null as is_ranked,
         document_id,
