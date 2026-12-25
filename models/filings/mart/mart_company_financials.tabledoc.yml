@@ -303,5 +303,5 @@ annotations:
           - {column: edinet_code, label: filer_name}
         chart: [rank, trend]
         caveats:
-          ja: 有価証券報告書に載った各決算期の値です。連結財務諸表のある会社は連結、無い会社は個別の値です。訂正有報による訂正は反映していません。
-          en: Values for each fiscal period from annual securities reports. Consolidated where the company prepares consolidated statements, non-consolidated otherwise. Amendments are not reflected.
+          ja: 有価証券報告書に載った各決算期の値です。連結財務諸表のある会社は連結、無い会社は個別の値です。訂正有報が出ている決算期は、訂正後の値です。
+          en: Values for each fiscal period from annual securities reports. Consolidated where the company prepares consolidated statements, non-consolidated otherwise. Fiscal periods with an amended report show the amended values.
