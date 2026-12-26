@@ -160,6 +160,7 @@ dependencies = [
     { name = "dbt-core" },
     { name = "dbt-duckdb" },
     { name = "duckdb" },
+    { name = "edinet-client" },
     { name = "fdl-cli" },
     { name = "pyarrow" },
 ]
@@ -174,6 +175,7 @@ requires-dist = [
     { name = "dbt-core", specifier = ">=1.11.2" },
     { name = "dbt-duckdb", specifier = ">=1.10.0" },
     { name = "duckdb", specifier = ">=1.5.6,<2" },
+    { name = "edinet-client", specifier = ">=0.1.0" },
     { name = "fdl-cli", specifier = ">=0.33.0" },
     { name = "pyarrow" },
 ]
@@ -358,6 +360,15 @@ wheels = [
     { url = "https://files.pythonhosted.org/packages/ef/a5/6f8099d9a5a02ddff89e5c85875df3465054845b0920fb0703fbdf8dd2ec/duckdb-1.5.6-cp314-cp314-manylinux_2_26_x86_64.manylinux_2_28_x86_64.whl", hash = "sha256:19c5e485e59613b8878d1670bcaa7a010f53c5a4da5ae8e08863e5e529ca6182", size = 21575132, upload-time = "2026-09-28T13:38:31.231Z" },
     { url = "https://files.pythonhosted.org/packages/9f/58/762f7159662d7859e201fa05ca29f306795daeabf84f3e087215a966b001/duckdb-1.5.6-cp314-cp314-win_amd64.whl", hash = "sha256:ebcbd09cd8578ab1093393e9b16289cda0e8f1791ac595bf00eb5bad75c3cf00", size = 13713963, upload-time = "2026-09-28T13:38:33.543Z" },
     { url = "https://files.pythonhosted.org/packages/46/69/64d165db322de13f5c3e75d377b6b9694df1821155ad1fa4b14b04601abc/duckdb-1.5.6-cp314-cp314-win_arm64.whl", hash = "sha256:820a8384faef11cd86068ea48c5da57ce2d8f1c7b3d2bdb9be3398317a7c3728", size = 14514368, upload-time = "2026-09-28T13:38:35.676Z" },
+]
+
+[[package]]
+name = "edinet-client"
+version = "0.1.0"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/f1/c3/1fa9faebbbfc10e1d55a0a125740c9549c66161ca90ba9729293e5087206/edinet_client-0.1.0.tar.gz", hash = "sha256:81363960fa4e410e31cc8b795c5307a232a99ec77f968c69613d370321b77f79", size = 13930, upload-time = "2026-12-26T06:58:22.093Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/ae/9d/b3378ac3a76bd61313c2112e8bdb72bf9340c4495f5e01952090cce8c174/edinet_client-0.1.0-py3-none-any.whl", hash = "sha256:c6d77f9ac3ed63c8e927ec260e36b67cd9112345d62f2d268108e080b52c4208", size = 10832, upload-time = "2026-12-26T06:58:21.305Z" },
 ]
 
 [[package]]
