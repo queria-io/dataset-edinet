@@ -54,7 +54,7 @@ def test_restore_zips(tmp_path):
     calls = []
 
     class Client:
-        def get_document_xbrl(self, doc_id):
+        def download(self, doc_id):
             calls.append(doc_id)
             return {"B": None, "C": archive(FETCHED, b"diff"), "D": archive(FETCHED)}[doc_id]
 
@@ -72,18 +72,6 @@ def test_restore_zips(tmp_path):
     assert conn.execute(
         f"SELECT doc_id, sha256, fetched_at FROM {main.XBRL_ASSETS_TABLE} ORDER BY doc_id"
     ).fetchall() == [("D", SHA, FETCHED), ("F", SHA, FETCHED)]
-
-
-def test_document_api_error_is_not_a_missing_zip(monkeypatch):
-    client = main.EdinetClient("test")
-    monkeypatch.setattr(client, "_request_bytes", lambda *_: b'{"metadata":{"status":"404"}}')
-    assert client.get_document_xbrl("S1") is None
-    monkeypatch.setattr(client, "_request_bytes", lambda *_: b'{"metadata":{"status":"429"}}')
-    with pytest.raises(RuntimeError, match="429"):
-        client.get_document_xbrl("S1")
-    monkeypatch.setattr(client, "_request_bytes", lambda *_: b"<html>")
-    with pytest.raises(ValueError):
-        client.get_document_xbrl("S1")
 
 
 @pytest.fixture
@@ -160,3 +148,5 @@ def test_r2_readback_after_failed_transfer(pending_zip, monkeypatch):
     remote[f"assets/{SHA}"] = ORIGINAL
     main.drop_pushed_zips(conn, path.parent)
     assert not path.exists()
+
+

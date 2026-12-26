@@ -1,17 +1,28 @@
-{{ config(materialized='view') }}
+{{ config(
+    materialized='incremental',
+    incremental_strategy='delete+insert',
+    unique_key='document_id',
+    pre_hook=[
+        "SET preserve_insertion_order = false",
+        "CALL edinet.set_option('parquet_row_group_size', 122880, schema => 'filings')",
+        "{{ delete_changed_documents(ref('int_financial_facts_signatures'), 'int_financial_facts_documents') }}"
+    ],
+    post_hook="RESET preserve_insertion_order"
+) }}
 
--- 行が 1 億を超え、実体化すると raw と同じ大きさになるので、今までどおり view にする
+-- 行が 1 億近くあるので、新しい書類と、書類一覧の項目やラベルが変わった書類だけを作る（macros/replace_documents.sql）。
+-- 会社ごとの表と違って API から引かないので、行グループは DuckDB の既定の大きさにする
 
 -- 有報・半期報告書の財務の値を、1 要素 × 1 コンテキスト 1 行の縦持ちで持つ。
 -- 元は書類取得 API type=1 の XBRL インスタンス。EDINET が type=1 を配らなくなった過去の書類だけ、
 -- 以前に取った type=5 の CSV（EDINET がインスタンスを変換したもの）の行を使う。
 -- 相対年度・連結/個別・期間/時点・単位は、CSV と同じ値になるよう context から作る。
-with docs as (
-    -- documents は同一 document_id が複数の取得日に現れることがある（一覧の再掲）。
-    -- 結合でファクトが増殖しないよう document_id 単位に 1 行へ畳む。
-    select *
-    from {{ ref('stg_documents') }}
-    qualify row_number() over (partition by document_id order by submitted_at desc) = 1
+with changed as (
+    {{- changed_documents(ref('int_financial_facts_signatures'), 'int_financial_facts_documents') }}
+),
+
+docs as (
+    select * from {{ ref('int_latest_documents') }}
 ),
 
 -- XBRL のインスタンスを読めた書類。値の表（テキストブロックの HTML を含む）を全件見ずに済むよう、
@@ -70,6 +81,7 @@ xbrl as (
         on f.element_id = ln.element_id
     left join {{ ref('context_relative_years') }} as ry
         on f.context_prefix = ry.context_prefix
+    where f.document_id in (select document_id from changed)
 ),
 
 csv as (
@@ -78,6 +90,7 @@ csv as (
     -- 監査報告書 (jpaud) は type=1 では取っていないので、CSV でもそろえて外す
     where csv_type not like 'jpaud%'
         and document_id not in (select document_id from xbrl_docs)
+        and document_id in (select document_id from changed)
 ),
 
 facts as (
@@ -105,6 +118,7 @@ select
     f.unit_id,
     f.unit,
     f.value,
+    -- 18 桁を超える decimal。DuckDB 1.5.4 はこの型の列の最小値・最大値を DuckLake に誤って書くので、1.5.6 以降で書く（pyproject.toml）
     try_cast(f.value as decimal(38, 4)) as numeric_value,
     f.decimals,
     f.is_nil,

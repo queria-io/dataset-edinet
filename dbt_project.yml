@@ -13,6 +13,10 @@ snapshot-paths: ["snapshots"]
 vars:
   public_names: true
 
+# SQL を直したモデルの表を、差分で書く前に消す（macros/replace_documents.sql）
+on-run-start:
+  - "{{ drop_changed_models() }}"
+
 clean-targets:
   - "target"
   - "dbt_packages"
@@ -33,7 +37,8 @@ seeds:
     # 新しい頭が出てきたら stg_financial_facts_relative_year_known のテストが落ちるので、ここに 1 行足す。
     #
     # financial_items: mart_company_financials の列（item）と、その値を取る XBRL の要素の対応表。
-    # 同じ列に複数の要素があるときは priority の小さい要素を使う。accounting_standard が書類の会計基準と
+    # 同じ列に複数の要素があるときは priority の小さい要素を使う。priority が同じ要素が 1 書類に複数あるときは値の大きい要素を使う
+    # （売上高と営業収益の両方を書いた書類は、売上高を含む営業収益の値になる）。accounting_standard が書類の会計基準と
     # 違う要素は使わない（空ならどの基準の書類でも使う）。basis が company の行は提出会社（個別）のコンテキストの値だけを取り、
     # 連結の書類では連結の値が無いときだけ使う。
     # element_id が *:Name の行は、会社独自の要素（jpcrp030000-asr_E02144-000:Name など、提出者ごとに名前空間が違う）を
@@ -47,7 +52,8 @@ seeds:
     # 棚卸資産は、合計の要素（tier 1）が無い日本基準の書類で、商品及び製品・仕掛品・原材料及び貯蔵品などの内訳（tier 2）を足す。
     #
     # segment_items: mart_company_segments の列（item）と、その値を取る XBRL の要素の対応表。
-    # 同じ列に複数の要素があるときは priority の小さい要素を使う。*:Name の行は会社独自の要素を名前だけで引く。
+    # 同じ列に複数の要素があるときは priority の小さい要素を使う。priority が同じ要素が 1 書類に複数あるときは値の大きい要素を使う
+    # （売上高と営業収益の両方を書いた書類は、売上高を含む営業収益の値になる）。*:Name の行は会社独自の要素を名前だけで引く。
     # セグメント利益は会社が業績の評価に使う段階の利益（営業利益・経常利益など）で書かれるので、どの要素を使ったかを
     # segment_profit_basis 列に残す。
 
@@ -57,7 +63,7 @@ models:
     # The schema is the model folder (models/<schema>/mart)
     filings:
       # raw and stg are only read by mart, so they are inlined into the mart SQL.
-      # stg_taxonomy_item_names stays a table (config in the model) because mart_financial_facts is a view
+      # stg_taxonomy_item_names stays a table (config in the model) because several models read it
       raw:
         +materialized: ephemeral
       stg:
@@ -65,7 +71,7 @@ models:
       # API (apis/edinet) は会社ごとの行を、DuckLake のカタログを読まずに Parquet を Range で直接読む。
       # 1 社の問い合わせで行グループ 1 つだけを読めるよう、行グループを DuckDB が書ける最小の 2,048 行にし、
       # 会社ごとの表は edinet_code の順に並べて書く（各モデルの末尾の order by）。行グループの大きさはスキーマに付ける
-      # （dbt は __dbt_tmp に書いてから改名するので、テーブルに付けても効かない）。表は毎回まるごと作り直すので削除ファイルはできない
+      # （dbt は __dbt_tmp に書いてから改名するので、テーブルに付けても効かない）。financial_facts と company_text_blocks のほかは毎回まるごと作り直すので、削除ファイルはできない
       mart:
         +materialized: table
         +pre-hook:

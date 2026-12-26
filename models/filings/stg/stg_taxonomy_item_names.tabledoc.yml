@@ -2,9 +2,15 @@ $schema: https://tabledoc.queria.io/schemas/table/v1.json
 description: EDINET タクソノミの要素の項目名（冗長ラベル、無ければ標準ラベル）の引き当て表。financial_facts の item_name に使う
 columns:
   - name: namespace
-    description: タクソノミのモジュールと日付（jppfs/2025-11-01 など）。'*' は名前空間によらない最も新しい年版のラベル
+    description:
+      ja: タクソノミのモジュールと日付（jppfs/2025-11-01 など）。'*' は名前空間によらない最も新しい年版のラベル
+      en: Taxonomy module and date (jppfs/2025-11-01, etc.). '*' is the label of the newest yearly version regardless of namespace
   - name: element_id
-    description: 要素またはメンバーの ID
+    description:
+      ja: 要素またはメンバーの ID
+      en: ID of the element or member
   - name: label
-    description: 日本語の項目名
+    description:
+      ja: 日本語の項目名
+      en: Item name in Japanese
 hidden: true

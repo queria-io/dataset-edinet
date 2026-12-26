@@ -7,82 +7,156 @@ description:
     EDINET に提出された書類（有価証券報告書・四半期報告書・大量保有報告書など）のメタデータです。1 行が 1 書類で、提出者の法人番号の列があります。
 
     - 取下げ・書類情報の修正・不開示があった書類は、最後の操作の後の状態です。提出と各回の操作の行は `document_history` にあります
+    - 日ごとの連番（`sequence_number`）には抜けがあります。2017-07-31〜09-15 と 2017-10-31〜12-28 に提出された書類に多く、合わせて約 1.7 万件です。EDINET の書類一覧に載っていない番号です
   en: |-
     Metadata of documents submitted to EDINET, such as annual securities reports, quarterly reports, and large shareholding reports. Each row is one document and includes the filer's corporate number.
 
     - For documents that were withdrawn, had their information corrected, or became non-disclosed, the row shows the state after the last operation. The rows for the submission and for each operation are in `document_history`.
+    - The daily sequence numbers (`sequence_number`) have gaps, mostly for documents submitted from 2017-07-31 to 2017-09-15 and from 2017-10-31 to 2017-12-28, about 17,000 in total. EDINET's document list does not include these numbers.
 primary_key: [document_id]
 sources: [disclosure2]
 columns:
   - name: document_id
-    title: 書類管理番号
-    description: EDINET が書類ごとに採番する一意の番号
+    title:
+      ja: 書類管理番号
+      en: Document control number
+    description:
+      ja: EDINET が書類ごとに採番する一意の番号
+      en: Unique number EDINET assigns to each document
   - name: sequence_number
-    title: 連番
+    title:
+      ja: 連番
+      en: Sequence number
   - name: edinet_code
-    title: 提出者EDINETコード
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 13桁。houjin_bangou / gbizinfo と結合できる
+      en: 13 digits. Can be joined with houjin_bangou / gbizinfo
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: fund_code
-    title: ファンドコード
+    title:
+      ja: ファンドコード
+      en: Fund code
   - name: ordinance_code
-    title: 府令コード
+    title:
+      ja: 府令コード
+      en: Cabinet Office ordinance code
     dimension: categorical
   - name: form_code
-    title: 様式コード
+    title:
+      ja: 様式コード
+      en: Style code
   - name: document_type_code
-    title: 書類種別コード
+    title:
+      ja: 書類種別コード
+      en: Document type code
     dimension: categorical
   - name: document_type_name
-    title: 書類種別
-    description: 有価証券報告書、四半期報告書、大量保有報告書 等
+    title:
+      ja: 書類種別
+      en: Document type
+    description:
+      ja: 有価証券報告書、四半期報告書、大量保有報告書 等
+      en: Annual securities report, quarterly report, large shareholding report, etc.
     dimension: categorical
   - name: period_start
-    title: 期間（自）
+    title:
+      ja: 期間（自）
+      en: Period (from)
   - name: period_end
-    title: 期間（至）
+    title:
+      ja: 期間（至）
+      en: Period (to)
   - name: submitted_at
-    title: 提出日時
+    title:
+      ja: 提出日時
+      en: Submission date and time
   - name: submit_date
-    title: 提出日
+    title:
+      ja: 提出日
+      en: Submission date
   - name: document_description
-    title: 提出書類概要
+    title:
+      ja: 提出書類概要
+      en: Summary of submitted document
   - name: issuer_edinet_code
-    title: 発行会社EDINETコード
+    title:
+      ja: 発行会社EDINETコード
+      en: Issuer company EDINET code
   - name: subject_edinet_code
-    title: 対象EDINETコード
+    title:
+      ja: 対象EDINETコード
+      en: Target EDINET code
   - name: subsidiary_edinet_code
-    title: 子会社EDINETコード
+    title:
+      ja: 子会社EDINETコード
+      en: Subsidiary EDINET code
   - name: current_report_reason
-    title: 臨報提出事由
+    title:
+      ja: 臨報提出事由
+      en: Reason for filing extraordinary report
   - name: parent_document_id
-    title: 親書類管理番号
+    title:
+      ja: 親書類管理番号
+      en: Parent document management number
   - name: operated_at
-    title: 書類情報修正日時
-    description: 最後の取下げ・書類情報の修正・不開示の操作の日時。操作の無い書類は NULL
+    title:
+      ja: 書類情報修正日時
+      en: Document information correction date and time
+    description:
+      ja: 最後の取下げ・書類情報の修正・不開示の操作の日時。操作の無い書類は NULL
+      en: Date and time of the last withdrawal, document information correction or non-disclosure operation. NULL for documents without such operations
   - name: withdrawal_status
-    title: 取下区分
+    title:
+      ja: 取下区分
+      en: Withdrawal category
   - name: is_withdrawn
-    title: 取下げ書類か
+    title:
+      ja: 取下げ書類か
+      en: Whether it is a withdrawal document
   - name: document_info_edit_status
-    title: 書類情報修正区分
+    title:
+      ja: 書類情報修正区分
+      en: Document information correction category
   - name: disclosure_status
-    title: 開示不開示区分
+    title:
+      ja: 開示不開示区分
+      en: Disclosure classification
   - name: has_xbrl
-    title: XBRL有無
+    title:
+      ja: XBRL有無
+      en: XBRL availability
   - name: has_pdf
-    title: PDF有無
+    title:
+      ja: PDF有無
+      en: PDF availability
   - name: has_attachment_document
-    title: 代替書面・添付文書有無
+    title:
+      ja: 代替書面・添付文書有無
+      en: Presence of substitute documents or attachments
   - name: has_english_document
-    title: 英文ファイル有無
+    title:
+      ja: 英文ファイル有無
+      en: Presence of English file
   - name: has_csv
-    title: CSV有無
+    title:
+      ja: CSV有無
+      en: CSV availability
   - name: legal_status
-    title: 縦覧区分
+    title:
+      ja: 縦覧区分
+      en: Public inspection category

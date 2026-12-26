@@ -23,53 +23,113 @@ primary_key: [edinet_code, period_end, holder, holding_type, line_number]
 sources: [disclosure2]
 columns:
   - name: edinet_code
-    title: 提出者EDINETコード
-    description: companies と結合でき、業種や上場区分を取得できる
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
+    description:
+      ja: companies と結合でき、業種や上場区分を取得できる
+      en: Can be joined with companies to get industry, listing category, etc.
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 13桁。houjin_bangou / gbizinfo と結合できる
+      en: 13 digits. Can be joined with houjin_bangou / gbizinfo
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: fiscal_year
-    title: 会計年度
-    description: period_end の年
+    title:
+      ja: 会計年度
+      en: Fiscal year
+    description:
+      ja: period_end の年
+      en: Year of period_end
   - name: period_end
-    title: 当期会計期間（至）
+    title:
+      ja: 当期会計期間（至）
+      en: Current accounting period (to)
   - name: holder
-    title: 保有する会社
-    description: reporting_company = 提出会社、largest_holding_company = 投資株式の計上額が最も大きい会社、second_largest_holding_company = 次に大きい会社（どちらも持株会社の子会社）
+    title:
+      ja: 保有する会社
+      en: Owning company
+    description:
+      ja: reporting_company = 提出会社、largest_holding_company = 投資株式の計上額が最も大きい会社、second_largest_holding_company = 次に大きい会社（どちらも持株会社の子会社）
+      en: reporting_company = the filing company, largest_holding_company = the company with the largest carrying amount of investment shares, second_largest_holding_company = the next largest company (both are subsidiaries of a holding company)
     dimension: categorical
   - name: holding_type
-    title: 保有の区分
-    description: specified = 特定投資株式、deemed = みなし保有株式
+    title:
+      ja: 保有の区分
+      en: Ownership category
+    description:
+      ja: specified = 特定投資株式、deemed = みなし保有株式
+      en: specified = specified investment shares, deemed = deemed holdings of shares
     dimension: categorical
   - name: line_number
-    title: 行
-    description: 有報の表の上からの順番（1 から）
+    title:
+      ja: 行
+      en: Row
+    description:
+      ja: 有報の表の上からの順番（1 から）
+      en: Order from the top in the table of the annual securities report (from 1)
   - name: security_name
-    title: 銘柄
+    title:
+      ja: 銘柄
+      en: Security name
   - name: shares_held
-    title: 株式数（当期）
-    description: 株
+    title:
+      ja: 株式数（当期）
+      en: Number of shares (current period)
+    description:
+      ja: 株
+      en: Shares
   - name: book_value
-    title: 貸借対照表計上額（当期）
-    description: 円。みなし保有株式は期末の時価に基づく額
+    title:
+      ja: 貸借対照表計上額（当期）
+      en: Carrying amount on balance sheet (current period)
+    description:
+      ja: 円。みなし保有株式は期末の時価に基づく額
+      en: yen. Deemed holding shares are amounts based on fair value at the end of the period
   - name: shares_held_prior
-    title: 株式数（前期）
+    title:
+      ja: 株式数（前期）
+      en: Number of shares (previous period)
   - name: book_value_prior
-    title: 貸借対照表計上額（前期）
+    title:
+      ja: 貸借対照表計上額（前期）
+      en: Carrying amount on balance sheet (previous period)
   - name: holding_purpose
-    title: 保有目的
-    description: 保有目的・業務提携等の概要・定量的な保有効果・株式数が増加した理由。有報の表のセルの文字列
+    title:
+      ja: 保有目的
+      en: Purpose of holding
+    description:
+      ja: 保有目的・業務提携等の概要・定量的な保有効果・株式数が増加した理由。有報の表のセルの文字列
+      en: Summary of the holding purpose and business alliances etc., quantitative holding effects, and reason for the increase in the number of shares. Strings from the table cells of the annual securities report
   - name: issuer_holds_shares
-    title: 当社の株式の保有の有無
-    description: 銘柄の発行会社が提出会社の株式を持っているか。有報の表のセルの文字列（「有」「無」など）
+    title:
+      ja: 当社の株式の保有の有無
+      en: Whether holding the company's shares
+    description:
+      ja: 銘柄の発行会社が提出会社の株式を持っているか。有報の表のセルの文字列（「有」「無」など）
+      en: Whether the issuer of the holding owns shares of the filing company. String of the cell in the table of the annual securities report ("有" (yes), "無" (no), etc.)
   - name: document_id
-    title: 書類管理番号
-    description: 値を取った有報。documents / financial_facts と結合できる
+    title:
+      ja: 書類管理番号
+      en: Document control number
+    description:
+      ja: 値を取った有報。documents / financial_facts と結合できる
+      en: Annual securities report from which the value was taken. Can be joined to documents / financial_facts
   - name: source_url
-    title: 出典 URL
-    description: EDINET の書類の閲覧ページ
+    title:
+      ja: 出典 URL
+      en: Source URL
+    description:
+      ja: EDINET の書類の閲覧ページ
+      en: EDINET document viewing page

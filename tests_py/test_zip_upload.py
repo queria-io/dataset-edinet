@@ -60,13 +60,13 @@ def test_failed_transfer_stops_before_recording(build, tmp_path, failure):
         store.get.side_effect = FileNotFoundError()
     else:
         store.get.return_value = b"truncated"
-    raw = FakeClient().get_document_xbrl("S1")
+    raw = FakeClient().download("S1")
     client = Mock()
-    client.get_document_xbrl.return_value = raw
+    client.download.return_value = raw
     with pytest.raises(RuntimeError, match="ZIP upload not verified"):
         main.ingest_xbrl(conn, client, ["S1", "S2"], tmp_path)
     assert store.put_file.call_count == 3
-    client.get_document_xbrl.assert_called_once_with("S1")
+    client.download.assert_called_once_with("S1")
     assert (tmp_path / "S1.zip").read_bytes() == raw
     for table in (main.XBRL_FILES_TABLE, main.XBRL_ASSETS_TABLE, main.XBRL_PROGRESS_TABLE):
         assert not conn.execute(f"SELECT * FROM {table}").fetchall()
@@ -74,11 +74,11 @@ def test_failed_transfer_stops_before_recording(build, tmp_path, failure):
 
 def test_retry_existing_zip_without_overwrite(build, tmp_path):
     conn, store = build
-    raw = FakeClient().get_document_xbrl("S1")
+    raw = FakeClient().download("S1")
     key = "assets/" + hashlib.sha256(raw).hexdigest()
     store.get.side_effect = [TimeoutError(), raw]
     client = Mock()
-    client.get_document_xbrl.return_value = raw
+    client.download.return_value = raw
     main.ingest_xbrl(conn, client, [], tmp_path, ["S1"])
     assert store.put_file.call_count == store.get.call_count == 2
     for call in store.put_file.call_args_list:
@@ -97,7 +97,7 @@ def test_restore_checks_existing_object(build, tmp_path):
     key = f"assets/{SHA}"
     store.put(key, b"wrong")
     client = Mock()
-    client.get_document_xbrl.return_value = ORIGINAL
+    client.download.return_value = ORIGINAL
     with pytest.raises(RuntimeError, match="ZIP upload not verified"):
         main.restore_zips(conn, client, tmp_path, 1)
     assert (tmp_path / "S1.zip").read_bytes() == ORIGINAL
@@ -105,7 +105,7 @@ def test_restore_checks_existing_object(build, tmp_path):
     assert not conn.execute(f"SELECT * FROM {main.XBRL_ASSETS_TABLE}").fetchall()
     store.put(key, ORIGINAL)
     main.restore_zips(conn, client, tmp_path, 1)
-    client.get_document_xbrl.assert_called_once_with("S1")
+    client.download.assert_called_once_with("S1")
     assert not (tmp_path / "S1.zip").exists()
 
 
@@ -128,7 +128,7 @@ def test_artifact_replay_after_runner_loss(build, recovery_dir, tmp_path, monkey
 
     conn, store = build
     doc = "S1000001"
-    raw = FakeClient().get_document_xbrl("S1")
+    raw = FakeClient().download("S1")
     digest = hashlib.sha256(raw).hexdigest()
     if kind == "restore":
         conn.execute(f"INSERT INTO {main.XBRL_FILES_TABLE} VALUES (?, ?, ?, ?)", [doc, digest, len(raw), FETCHED])
@@ -157,7 +157,7 @@ def test_artifact_replay_after_runner_loss(build, recovery_dir, tmp_path, monkey
     store.put_file.side_effect = None
     main.recover_zips(conn, client, tmp_path)
     main.recover_zips(conn, client, tmp_path)
-    client.get_document_xbrl.assert_not_called()
+    client.download.assert_not_called()
     assert store.put_file.call_count == 7
     assert (tmp_path / "remote/assets" / digest).read_bytes() == raw
     for table in (main.XBRL_FILES_TABLE, main.XBRL_ASSETS_TABLE):

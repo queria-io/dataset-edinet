@@ -18,75 +18,165 @@ description:
 sources: [disclosure2]
 columns:
   - name: document_id
-    title: 書類管理番号
-    description: documents と結合できる
+    title:
+      ja: 書類管理番号
+      en: Document control number
+    description:
+      ja: documents と結合できる
+      en: Can be joined with documents
   - name: edinet_code
-    title: 提出者EDINETコード
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 13桁。houjin_bangou / gbizinfo と結合できる
+      en: 13 digits. Can be joined with houjin_bangou / gbizinfo
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: document_type_code
-    title: 書類種別コード
-    description: 120=有価証券報告書 / 130=訂正有価証券報告書 / 160=半期報告書
+    title:
+      ja: 書類種別コード
+      en: Document type code
+    description:
+      ja: 120=有価証券報告書 / 130=訂正有価証券報告書 / 160=半期報告書
+      en: 120=annual securities report / 130=amended annual securities report / 160=semiannual report
   - name: period_end
-    title: 会計期間（至）
-    description: 対象事業年度の末日。半期報告書も事業年度末
+    title:
+      ja: 会計期間（至）
+      en: Accounting period (end)
+    description:
+      ja: 対象事業年度の末日。半期報告書も事業年度末
+      en: Last day of the covered fiscal year. Also the fiscal year end for semiannual reports
   - name: submit_date
-    title: 提出日
+    title:
+      ja: 提出日
+      en: Submission date
   - name: document_description
-    title: 提出書類概要
+    title:
+      ja: 提出書類概要
+      en: Summary of submitted document
   - name: element_id
-    title: 要素ID
-    description: XBRL 標準タクソノミの要素ID（例 jppfs_cor:NetSales）。会社間の比較に使う
+    title:
+      ja: 要素ID
+      en: Element ID
+    description:
+      ja: XBRL 標準タクソノミの要素ID（例 jppfs_cor:NetSales）。会社間の比較に使う
+      en: Element ID of the XBRL standard taxonomy (e.g. jppfs_cor:NetSales). Used for comparison between companies
   - name: item_name
-    title: 項目名
-    description: 要素の日本語ラベル。標準の要素は金融庁のタクソノミ、会社独自の要素は提出書類のラベルから取る
+    title:
+      ja: 項目名
+      en: Item name
+    description:
+      ja: 要素の日本語ラベル。標準の要素は金融庁のタクソノミ、会社独自の要素は提出書類のラベルから取る
+      en: Japanese label of the element. Standard elements take it from the Financial Services Agency taxonomy, and company-specific elements from the labels in the filing
     dimension: categorical
   - name: context_id
-    title: コンテキストID
-    description: 期間・連結区分・セグメントの識別子（CurrentYearInstant など）
+    title:
+      ja: コンテキストID
+      en: Context ID
+    description:
+      ja: 期間・連結区分・セグメントの識別子（CurrentYearInstant など）
+      en: Identifier of period, consolidation category and segment (CurrentYearInstant, etc.)
   - name: relative_year
-    title: 相対年度
-    description: 当期 / 前期 / … / 当期末 / 前期末 / 提出日時点 など
+    title:
+      ja: 相対年度
+      en: Relative fiscal year
+    description:
+      ja: 当期 / 前期 / … / 当期末 / 前期末 / 提出日時点 など
+      en: Current period / previous period / ... / end of current period / end of previous period / as of the filing date, etc.
   - name: consolidated_individual
-    title: 連結・個別
-    description: 連結 / 個別 / その他。連結区分は context_id で判別する
+    title:
+      ja: 連結・個別
+      en: Consolidated or non-consolidated
+    description:
+      ja: 連結 / 個別 / その他。連結区分は context_id で判別する
+      en: Consolidated / non-consolidated / other. The consolidation category is determined by context_id
   - name: period_instant
-    title: 期間・時点
+    title:
+      ja: 期間・時点
+      en: Period or point in time
   - name: unit_id
-    title: ユニットID
+    title:
+      ja: ユニットID
+      en: Unit ID
   - name: unit
-    title: 単位
-    description: 円 / 株 / ％ 等
+    title:
+      ja: 単位
+      en: Unit
+    description:
+      ja: 円 / 株 / ％ 等
+      en: yen / shares / %, etc.
   - name: value
-    title: 値
-    description: 提出された値（数値・文字列・テキストブロック）。空の値は「－」。テキストブロックは source が xbrl なら HTML、csv なら HTML を外して 30,000 字で切ったもの
+    title:
+      ja: 値
+      en: Value
+    description:
+      ja: 提出された値（数値・文字列・テキストブロック）。空の値は「－」。テキストブロックは source が xbrl なら HTML、csv なら HTML を外して 30,000 字で切ったもの
+      en: Submitted value (number, string or text block). Empty values are "－". Text blocks are HTML if source is xbrl; if csv, the HTML is stripped and the text is cut at 30,000 characters
   - name: numeric_value
-    title: 数値
-    description: value を数値化したもの（数値でない場合は NULL）
+    title:
+      ja: 数値
+      en: Value
+    description:
+      ja: value を数値化したもの（数値でない場合は NULL）
+      en: value converted to a number (NULL if not numeric)
   - name: decimals
-    title: 丸めの桁
-    description: XBRL の decimals。-6 なら百万円単位、-3 なら千円単位で丸めた値。source が csv の行は NULL
+    title:
+      ja: 丸めの桁
+      en: Rounding digit
+    description:
+      ja: XBRL の decimals。-6 なら百万円単位、-3 なら千円単位で丸めた値。source が csv の行は NULL
+      en: XBRL decimals. -6 means a value rounded in millions of yen, -3 in thousands of yen. NULL for rows whose source is csv
   - name: is_nil
-    title: 空の値か
-    description: XBRL で値が空（xsi:nil）と書かれているか
+    title:
+      ja: 空の値か
+      en: Whether the value is empty
+    description:
+      ja: XBRL で値が空（xsi:nil）と書かれているか
+      en: Whether the value is written as empty (xsi:nil) in XBRL
   - name: context_start
-    title: 期間の開始日
-    description: コンテキストの期間の開始日。時点の値と source が csv の行は NULL
+    title:
+      ja: 期間の開始日
+      en: Start date of period
+    description:
+      ja: コンテキストの期間の開始日。時点の値と source が csv の行は NULL
+      en: Start date of the context period. NULL for instant values and rows where source is csv
   - name: context_end
-    title: 期間の終了日・時点
-    description: コンテキストの期間の終了日、または時点の日付。source が csv の行は NULL
+    title:
+      ja: 期間の終了日・時点
+      en: End date or as-of date of period
+    description:
+      ja: コンテキストの期間の終了日、または時点の日付。source が csv の行は NULL
+      en: End date of the context period, or the instant date. NULL for rows where source is csv
   - name: csv_type
-    title: CSV様式コード
-    description: source が csv の行だけ。jpcrp030000-asr=有報本体 / jpsps=投信 等
+    title:
+      ja: CSV様式コード
+      en: CSV form code
+    description:
+      ja: source が csv の行だけ。jpcrp030000-asr=有報本体 / jpsps=投信 等
+      en: Only rows where source is csv. jpcrp030000-asr=annual securities report main body / jpsps=investment trusts, etc.
   - name: row_sequence
-    title: 書類内の行番号
-    description: XBRL インスタンス（または CSV）の中の並び順
+    title:
+      ja: 書類内の行番号
+      en: Row number within the document
+    description:
+      ja: XBRL インスタンス（または CSV）の中の並び順
+      en: Order within the XBRL instance (or CSV)
   - name: source
-    title: 元データ
-    description: xbrl=提出された XBRL（type=1）、csv=EDINET が変換した CSV（type=5）。XBRL を取得できない過去の書類だけが csv
+    title:
+      ja: 元データ
+      en: Source data
+    description:
+      ja: xbrl=提出された XBRL（type=1）、csv=EDINET が変換した CSV（type=5）。XBRL を取得できない過去の書類だけが csv
+      en: xbrl=submitted XBRL (type=1), csv=CSV converted by EDINET (type=5). Only past documents for which XBRL cannot be obtained are csv

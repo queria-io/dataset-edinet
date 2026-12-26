@@ -16,66 +16,146 @@ description:
 sources: [disclosure2]
 columns:
   - name: document_id
-    title: 書類管理番号
-    description: documents / financial_facts と結合できる
+    title:
+      ja: 書類管理番号
+      en: Document control number
+    description:
+      ja: documents / financial_facts と結合できる
+      en: Can be joined with documents / financial_facts
   - name: edinet_code
-    title: 提出者EDINETコード
-    description: companies と結合でき、業種や所在地を取得できる
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
+    description:
+      ja: companies と結合でき、業種や所在地を取得できる
+      en: Can be joined with companies to get industry, address, etc.
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 13桁。houjin_bangou / gbizinfo と結合できる
+      en: 13 digits. Can be joined with houjin_bangou / gbizinfo
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: period_end
-    title: 当期会計期間（至）
+    title:
+      ja: 当期会計期間（至）
+      en: Current accounting period (to)
   - name: fiscal_year
-    title: 会計年度
-    description: period_end の年
+    title:
+      ja: 会計年度
+      en: Fiscal year
+    description:
+      ja: period_end の年
+      en: Year of period_end
   - name: submit_date
-    title: 提出日
+    title:
+      ja: 提出日
+      en: Submission date
   - name: number_of_employees_consolidated
-    title: 従業員数（連結）
-    description: 連結会社の就業人員の合計。連結財務諸表を作らない会社は NULL
+    title:
+      ja: 従業員数（連結）
+      en: Number of employees (consolidated)
+    description:
+      ja: 連結会社の就業人員の合計。連結財務諸表を作らない会社は NULL
+      en: Total number of employees of the consolidated companies. NULL for companies that do not prepare consolidated financial statements
   - name: number_of_employees
-    title: 従業員数（提出会社）
-    description: schema.org の numberOfEmployees にあたる。提出会社単体の就業人員
+    title:
+      ja: 従業員数（提出会社）
+      en: Number of employees (reporting company)
+    description:
+      ja: schema.org の numberOfEmployees にあたる。提出会社単体の就業人員
+      en: Corresponds to numberOfEmployees in schema.org. Number of employees of the filing company alone
   - name: temporary_workers_consolidated
-    title: 平均臨時雇用人員（連結）
+    title:
+      ja: 平均臨時雇用人員（連結）
+      en: Average number of temporary employees (consolidated)
   - name: temporary_workers
-    title: 平均臨時雇用人員（提出会社）
+    title:
+      ja: 平均臨時雇用人員（提出会社）
+      en: Average number of temporary employees (reporting company)
   - name: average_age
-    title: 平均年齢（提出会社）
-    description: 年。年と月に分けて開示された値は年に換算して足している
+    title:
+      ja: 平均年齢（提出会社）
+      en: Average age (reporting company)
+    description:
+      ja: 年。年と月に分けて開示された値は年に換算して足している
+      en: Years. Values disclosed separately as years and months are converted to years and added
   - name: average_length_of_service
-    title: 平均勤続年数（提出会社）
-    description: 年。年と月に分けて開示された値は年に換算して足している
+    title:
+      ja: 平均勤続年数（提出会社）
+      en: Average years of service (reporting company)
+    description:
+      ja: 年。年と月に分けて開示された値は年に換算して足している
+      en: Years. Values disclosed separately as years and months are converted to years and added
   - name: average_annual_salary
-    title: 平均年間給与（提出会社）
-    description: 円。賞与と基準外賃金を含む。桁の誤りとみなした値は NULL
+    title:
+      ja: 平均年間給与（提出会社）
+      en: Average annual salary (reporting company)
+    description:
+      ja: 円。賞与と基準外賃金を含む。桁の誤りとみなした値は NULL
+      en: yen. Includes bonuses and non-scheduled wages. Values regarded as digit errors are NULL
   - name: female_manager_ratio
-    title: 管理職に占める女性労働者の割合（提出会社）
-    description: 0〜1 の比率。% のまま入力された値（1 を超えるもの）は 100 で割って直している
+    title:
+      ja: 管理職に占める女性労働者の割合（提出会社）
+      en: Share of women among managers (reporting company)
+    description:
+      ja: 0〜1 の比率。% のまま入力された値（1 を超えるもの）は 100 で割って直している
+      en: Ratio from 0 to 1. Values entered as % (those above 1) are corrected by dividing by 100
   - name: female_to_male_wage_ratio
-    title: 男女の賃金の差異（全労働者・提出会社）
-    description: 男性の賃金に対する女性の賃金の割合（0.7 なら 7 割）
+    title:
+      ja: 男女の賃金の差異（全労働者・提出会社）
+      en: Gender wage gap (all workers, reporting company)
+    description:
+      ja: 男性の賃金に対する女性の賃金の割合（0.7 なら 7 割）
+      en: Ratio of female wages to male wages (0.7 means 70%)
   - name: female_to_male_wage_ratio_regular
-    title: 男女の賃金の差異（正規雇用労働者・提出会社）
-    description: female_to_male_wage_ratio と同じ定義で、正規雇用労働者だけのもの
+    title:
+      ja: 男女の賃金の差異（正規雇用労働者・提出会社）
+      en: Gender wage gap (regular workers, reporting company)
+    description:
+      ja: female_to_male_wage_ratio と同じ定義で、正規雇用労働者だけのもの
+      en: Same definition as female_to_male_wage_ratio, for regular employees only
   - name: female_to_male_wage_ratio_non_regular
-    title: 男女の賃金の差異（非正規雇用労働者・提出会社）
-    description: female_to_male_wage_ratio と同じ定義で、非正規雇用労働者だけのもの
+    title:
+      ja: 男女の賃金の差異（非正規雇用労働者・提出会社）
+      en: Gender wage gap (non-regular workers, reporting company)
+    description:
+      ja: female_to_male_wage_ratio と同じ定義で、非正規雇用労働者だけのもの
+      en: Same definition as female_to_male_wage_ratio, for non-regular employees only
   - name: male_childcare_leave_rate
-    title: 男性労働者の育児休業取得率（全労働者・提出会社）
-    description: 比率。前年度以前に生まれた子の分も数えるため 1 を超えることがある
+    title:
+      ja: 男性労働者の育児休業取得率（全労働者・提出会社）
+      en: Male childcare leave uptake rate (all workers, reporting company)
+    description:
+      ja: 比率。前年度以前に生まれた子の分も数えるため 1 を超えることがある
+      en: Ratio. Can exceed 1 because children born in the previous fiscal year or earlier are also counted
   - name: male_childcare_leave_rate_basis
-    title: 育児休業取得率の算出根拠
-    description: 算出の根拠（育児・介護休業法施行規則か女性活躍推進法）
+    title:
+      ja: 育児休業取得率の算出根拠
+      en: Basis for calculating childcare leave uptake rate
+    description:
+      ja: 算出の根拠（育児・介護休業法施行規則か女性活躍推進法）
+      en: Legal basis for the calculation (Ordinance for Enforcement of the Child Care and Family Care Leave Act, or the Act on the Promotion of Women's Active Engagement in Professional Life)
   - name: female_officers
-    title: 女性役員の人数
-    description: 有報提出日時点。提出日時点の値が無い書類は当期末時点
+    title:
+      ja: 女性役員の人数
+      en: Number of female officers
+    description:
+      ja: 有報提出日時点。提出日時点の値が無い書類は当期末時点
+      en: As of the annual securities report submission date. For documents without a value as of the submission date, as of the end of the current period
   - name: female_officer_ratio
-    title: 役員に占める女性の比率
-    description: 0〜1 の比率。有報の提出日時点（無ければ当期末）
+    title:
+      ja: 役員に占める女性の比率
+      en: Share of women among officers
+    description:
+      ja: 0〜1 の比率。有報の提出日時点（無ければ当期末）
+      en: Ratio from 0 to 1. As of the filing date of the annual securities report (end of the current period if absent)

@@ -23,38 +23,82 @@ primary_key: [edinet_code, period_end, line_number]
 sources: [disclosure2]
 columns:
   - name: edinet_code
-    title: 提出者EDINETコード
-    description: companies と結合でき、業種や上場区分を取得できる
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
+    description:
+      ja: companies と結合でき、業種や上場区分を取得できる
+      en: Can be joined with companies to get industry, listing category, etc.
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 13桁。houjin_bangou / gbizinfo と結合できる
+      en: 13 digits. Can be joined with houjin_bangou / gbizinfo
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: fiscal_year
-    title: 会計年度
-    description: period_end の年
+    title:
+      ja: 会計年度
+      en: Fiscal year
+    description:
+      ja: period_end の年
+      en: Year of period_end
   - name: period_end
-    title: 当期会計期間（至）
+    title:
+      ja: 当期会計期間（至）
+      en: Current accounting period (to)
   - name: line_number
-    title: 行の番号
-    description: 書類の顧客の表を上から数えた番号（1 から）
+    title:
+      ja: 行の番号
+      en: Row number
+    description:
+      ja: 書類の顧客の表を上から数えた番号（1 から）
+      en: Number of the customer table in the document, counted from the top (from 1)
   - name: customer_name
-    title: 顧客の氏名又は名称
-    description: 有報の表の文字列のまま（改行は空白、末尾の注記番号は外している）
+    title:
+      ja: 顧客の氏名又は名称
+      en: Customer name
+    description:
+      ja: 有報の表の文字列のまま（改行は空白、末尾の注記番号は外している）
+      en: Text as in the table of the annual securities report (line breaks are spaces; trailing note numbers are removed)
   - name: revenue
-    title: 売上高
-    description: その顧客への当期の売上高（円）
+    title:
+      ja: 売上高
+      en: Net sales
+    description:
+      ja: その顧客への当期の売上高（円）
+      en: Current-period sales to the customer (yen)
   - name: segment_name
-    title: 関連するセグメント名
+    title:
+      ja: 関連するセグメント名
+      en: Related segment name
   - name: reported_revenue_ratio
-    title: 売上高に占める割合
-    description: 有報に割合の列があるときだけ。0〜1
+    title:
+      ja: 売上高に占める割合
+      en: Share of net sales
+    description:
+      ja: 有報に割合の列があるときだけ。0〜1
+      en: Only when the annual securities report has a ratio column. 0 to 1
   - name: document_id
-    title: 書類管理番号
-    description: 値を取った有報。documents / financial_facts と結合できる
+    title:
+      ja: 書類管理番号
+      en: Document control number
+    description:
+      ja: 値を取った有報。documents / financial_facts と結合できる
+      en: Annual securities report from which the value was taken. Can be joined to documents / financial_facts
   - name: source_url
-    title: 出典 URL
-    description: EDINET の書類の閲覧ページ
+    title:
+      ja: 出典 URL
+      en: Source URL
+    description:
+      ja: EDINET の書類の閲覧ページ
+      en: EDINET document viewing page

@@ -52,3 +52,12 @@ FDL_TOKEN=... bash scripts/build.sh
 bash scripts/build.sh python main.py ingest   # 取り込みと ZIP の配布表の更新
 bash scripts/build.sh python main.py build    # 新しいタクソノミの取り込みと、dbt のビルドとテスト
 ```
+
+## 差分更新
+
+`financial_facts` と `company_text_blocks` は、変わった書類の行だけを書き直します（`macros/replace_documents.sql`）。
+
+- 書類ごとに、行を決める値のハッシュを `int_*_signatures` に作り、前回のハッシュ（`int_*_documents`）と比較します。違う書類と新しい書類の行を入れ替え、無くなった書類の行を消します
+- ハッシュには、書類一覧から付ける列、タクソノミのラベル、相対年度が入っています
+- モデルの SQL か、モデルが読む stg の SQL を直すと、次の更新で表を最初から作り直します。`macros/` を直したときは作り直さないので、`int_*_documents` を消してから更新してください
+- 取得済みの書類の `_source` の行（ファクト・コンテキスト・会社のラベル）を手で直したときは、ハッシュが変わりません。`int_*_documents` の該当する書類の行を消してから更新してください

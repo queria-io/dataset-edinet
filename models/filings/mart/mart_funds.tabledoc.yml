@@ -10,26 +10,54 @@ description:
 sources: [disclosure2]
 columns:
   - name: fund_code
-    title: ファンドコード
-    description: G+5桁。documents と fund_code で結合できる
+    title:
+      ja: ファンドコード
+      en: Fund code
+    description:
+      ja: G+5桁。documents と fund_code で結合できる
+      en: G + 5 digits. Can be joined with documents on fund_code
   - name: securities_code
-    title: 証券コード
-    description: 上場ファンド等のみ。多くは空
+    title:
+      ja: 証券コード
+      en: Securities code
+    description:
+      ja: 上場ファンド等のみ。多くは空
+      en: Listed funds, etc. only. Mostly empty
   - name: fund_name
-    title: ファンド名
+    title:
+      ja: ファンド名
+      en: Fund name
   - name: fund_name_kana
-    title: ファンド名（ヨミ）
+    title:
+      ja: ファンド名（ヨミ）
+      en: Fund name (reading)
   - name: security_type
-    title: 特定有価証券区分名
-    description: 内国投資信託受益証券、外国投資信託受益証券 等
+    title:
+      ja: 特定有価証券区分名
+      en: Specified securities category name
+    description:
+      ja: 内国投資信託受益証券、外国投資信託受益証券 等
+      en: Beneficiary certificates of domestic investment trusts, beneficiary certificates of foreign investment trusts, etc.
     dimension: categorical
   - name: specified_period_1
-    title: 特定期1
-    description: 決算期の月日
+    title:
+      ja: 特定期1
+      en: Specified period 1
+    description:
+      ja: 決算期の月日
+      en: Month and day of the fiscal period end
   - name: specified_period_2
-    title: 特定期2
+    title:
+      ja: 特定期2
+      en: Specified period 2
   - name: edinet_code
-    title: 発行者EDINETコード
-    description: 発行者（運用会社）の EDINETコード。companies と結合できる
+    title:
+      ja: 発行者EDINETコード
+      en: Issuer EDINET code
+    description:
+      ja: 発行者（運用会社）の EDINETコード。companies と結合できる
+      en: EDINET code of the issuer (management company). Can be joined with companies
   - name: issuer_name
-    title: 発行者名
+    title:
+      ja: 発行者名
+      en: Issuer name
