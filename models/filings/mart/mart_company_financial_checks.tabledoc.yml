@@ -6,25 +6,43 @@ description:
   ja: |-
     `company_financials` の値のうち、検算が合わなかったものを 1 行 1 件で並べたテーブルです。財務分析で外れ値に見える値が、会社の記載の誤りや取り込みの誤りでないかを確かめるときに使います。
 
-    検算は次の 5 つです（`check_name`）。
+    次の検算が合わなかった値が載ります（`check_name`）。許容する差は、断りが無ければ比べる値の 0.1% か 100 万円の大きい方です。
 
-    - `balance_sheet`: 総資産 = 負債合計 + 純資産 が、総資産の 0.1% か 100 万円の大きい方を超えて食い違う
-    - `gross_profit`: 売上総利益が 売上高 - 売上原価 を、売上高の 1% か 100 万円の大きい方を超えて上回る
-    - `net_income_matches_summary`: 損益計算書の当期純利益と、同じ有報の「主要な経営指標等の推移」の当期純利益が 1% を超えて食い違う
-    - `revenue_jump`: 売上高が前後の決算期の両方の 100 倍を超える、または両方の 100 分の 1 を下回る（単位の書き誤りのことが多い）
-    - `interest_bearing_debt`: 有利子負債が負債合計を超える
+    - `balance_sheet`: 総資産 = 負債合計 + 純資産
+    - `asset_breakdown`: 総資産 = 流動資産 + 固定資産 + 繰延資産
+    - `gross_profit`: 売上総利益 ≦ 売上高 - 売上原価（売上高の 1% か 100 万円の大きい方まで認める）
+    - `ordinary_income`: 経常利益 = 営業利益 + 営業外収益 - 営業外費用（日本基準だけ。200 万円まで認める）
+    - `cash_flow`: 現金及び現金同等物の増減額 = 営業・投資・財務のキャッシュ・フロー + 換算差額（総資産の 0.1% か 200 万円の大きい方まで認める）
+    - `interest_bearing_debt`: 有利子負債 ≦ 負債合計
+    - `net_income_matches_summary`: 当期純利益が、同じ有報の「主要な経営指標等の推移」の値と一致する（1% まで認める）
+    - `matches_summary`: 売上高・総資産・純資産・自己資本・現金及び現金同等物・3 つのキャッシュ・フローが、同じ有報の「主要な経営指標等の推移」の値と一致する（売上高だけ 1% まで認める）
+    - `reported_equity_ratio`: 会社が載せた自己資本比率と、自己資本 / 総資産の差が 2 ポイント以内
+    - `reported_roe`: 会社が載せた ROE と計算した ROE の差が、2 ポイントか計算した値の 2 割の大きい方以内。分母は期首と期末の平均、期末の自己資本のどちらかと合えばよい
+    - `eps_scale`: 1 株当たり当期純利益が、当期純利益 / 株数の 10 倍を超えず、10 分の 1 を下回らない（単位の書き誤りを見つける）
+    - `revenue_jump`: 売上高が前後の決算期の両方の 100 倍を超えず、両方の 100 分の 1 を下回らない（単位の書き誤りを見つける）
+
+    比べた件数と合わなかった件数は `company_financial_check_summary` にあります。
 
     この表に出た値が誤りとは限りません。会社の決算の書き方によって正しくても合わないことがあります。逆に、この表に出ない値が正しいとも限りません。
   en: |-
     Values in `company_financials` that failed a cross-check, one row per failure. Use it to see whether a value that looks like an outlier comes from an error in the filing or in processing.
 
-    The checks are (`check_name`):
+    Rows are values that failed one of the following checks (`check_name`). Unless noted, the tolerance is 0.1% of the compared value or 1 million yen, whichever is larger.
 
-    - `balance_sheet`: total assets differ from total liabilities plus net assets by more than 0.1% of total assets or 1 million yen, whichever is larger.
-    - `gross_profit`: gross profit exceeds revenue minus cost of sales by more than 1% of revenue or 1 million yen, whichever is larger.
-    - `net_income_matches_summary`: net income in the income statement differs by more than 1% from net income in the key management indicators of the same report.
-    - `revenue_jump`: revenue is more than 100 times, or less than one hundredth of, both the previous and the next fiscal period (often a unit error).
-    - `interest_bearing_debt`: interest-bearing debt exceeds total liabilities.
+    - `balance_sheet`: total assets = total liabilities + net assets.
+    - `asset_breakdown`: total assets = current assets + noncurrent assets + deferred assets.
+    - `gross_profit`: gross profit does not exceed revenue minus cost of sales (tolerance: 1% of revenue or 1 million yen, whichever is larger).
+    - `ordinary_income`: ordinary income = operating income + non-operating income - non-operating expenses (Japanese GAAP only; tolerance: 2 million yen).
+    - `cash_flow`: net change in cash = operating, investing and financing cash flows + effect of exchange rate changes (tolerance: 0.1% of total assets or 2 million yen, whichever is larger).
+    - `interest_bearing_debt`: interest-bearing debt does not exceed total liabilities.
+    - `net_income_matches_summary`: net income equals the value in the key management indicators of the same report (tolerance: 1%).
+    - `matches_summary`: revenue, total assets, net assets, owners' equity, cash and the three cash flows equal the values in the key management indicators of the same report (tolerance for revenue: 1%).
+    - `reported_equity_ratio`: the equity ratio printed by the company is within 2 percentage points of owners' equity / total assets.
+    - `reported_roe`: the ROE printed by the company is within 2 percentage points or 20% of the calculated ROE, whichever is larger. Either average or year-end equity may be the denominator.
+    - `eps_scale`: basic EPS is within a factor of 10 of net income / number of shares (finds unit errors).
+    - `revenue_jump`: revenue is not more than 100 times, or less than one hundredth of, both the previous and the next fiscal period (finds unit errors).
+
+    The numbers of compared and mismatched values are in `company_financial_check_summary`.
 
     A row here is not necessarily an error, and a value not listed here is not necessarily correct.
 sources: [disclosure2]
@@ -65,7 +83,9 @@ columns:
     title:
       ja: 検算の名前
       en: Check name
-    description: balance_sheet・gross_profit・net_income_matches_summary・revenue_jump・interest_bearing_debt
+    description:
+      ja: 検算の内容はテーブルの説明にある
+      en: See the table description for what each check compares
     dimension: categorical
   - name: column_name
     title:
@@ -87,8 +107,8 @@ columns:
       ja: 比べた値
       en: Compared value
     description:
-      ja: balance_sheet は負債合計 + 純資産、gross_profit は売上高 - 売上原価、net_income_matches_summary は主要な経営指標の当期純利益、revenue_jump は前の決算期の売上高、interest_bearing_debt は負債合計
-      en: balance_sheet is total liabilities + net assets, gross_profit is net sales - cost of sales, net_income_matches_summary is net income in the key management indicators, revenue_jump is net sales of the previous fiscal period, interest_bearing_debt is total liabilities
+      ja: 検算の式で計算した値、または同じ有報の別の場所に載っている値。interest_bearing_debt は負債合計、revenue_jump は前の決算期の売上高、eps_scale は当期純利益 / 発行済株式総数
+      en: Value calculated by the check, or the value printed elsewhere in the same report. For interest_bearing_debt, total liabilities; for revenue_jump, revenue of the previous fiscal period; for eps_scale, net income / total issued shares
   - name: difference
     title:
       ja: 差

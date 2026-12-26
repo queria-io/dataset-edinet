@@ -249,7 +249,7 @@ wide as (
             'bonds_payable', 'long_term_loans', 'lease_liabilities_current', 'lease_liabilities_noncurrent',
             'deferred_tax_liabilities', 'net_defined_benefit_liability',
             'capital_stock', 'capital_surplus', 'retained_earnings', 'treasury_stock',
-            'purchase_of_intangible_assets', 'exchange_effect_on_cash',
+            'purchase_of_intangible_assets', 'exchange_effect_on_cash', 'net_change_in_cash', 'deferred_assets',
             'diluted_eps', 'interim_dividend_per_share',
             'reported_roe', 'reported_equity_ratio', 'reported_per', 'reported_payout_ratio'
         ] %}
@@ -330,6 +330,7 @@ shaped as (
         w.software,
         w.investment_securities,
         w.deferred_tax_assets,
+        w.deferred_assets,
         w.total_liabilities,
         w.current_liabilities,
         w.trade_payables,
@@ -357,6 +358,7 @@ shaped as (
         w.investing_cash_flow,
         w.financing_cash_flow,
         w.exchange_effect_on_cash,
+        w.net_change_in_cash,
         w.capital_expenditure,
         w.purchase_of_intangible_assets,
         w.depreciation,

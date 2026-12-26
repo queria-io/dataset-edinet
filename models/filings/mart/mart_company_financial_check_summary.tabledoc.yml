@@ -1,0 +1,66 @@
+$schema: https://tabledoc.queria.io/schemas/table/v1.json
+title:
+  ja: EDINET 企業の財務の値の検算の件数
+  en: EDINET company financial value cross-check counts
+description:
+  ja: |-
+    `company_financials` の値を検算した件数と、合わなかった件数を並べたテーブルです。1 行が 1 検算・1 列・1 会計年度・1 会計基準です。数字がどのくらい確かかを、検算の種類や年ごとに確かめるときに使います。
+
+    合った割合は `1 - sum(mismatched_rows) / sum(compared_rows)` で計算できます。比べる相手の値が書類に無い決算期は `compared_rows` に入りません。
+
+    検算の内容と許容する差は `company_financial_checks` の説明にあります。この表には、そこに載っていない次の検算も入っています。
+
+    - `matches_next_report`: 当期の値が、翌年の有報の「主要な経営指標等の推移」に前期として載った値と一致する（0.1% か 100 万円の大きい方まで認める）。会計方針の変更などで会社が過去の値を修正すると合わなくなるので、合わない値が誤りとは限りません。2018 年 3 月期ごろの総資産は、税効果会計の表示の変更で多くの会社が修正しています
+
+    合わなかった値を 1 件ずつ見るときは `company_financial_checks` を使います。
+  en: |-
+    Numbers of `company_financials` values that were cross-checked and that did not match. Each row is one check, column, fiscal year and accounting standard. Use it to see how reliable the figures are by check and by year.
+
+    The match rate is `1 - sum(mismatched_rows) / sum(compared_rows)`. Fiscal periods whose report has no value to compare with are not counted in `compared_rows`.
+
+    The checks and their tolerances are described in `company_financial_checks`. This table also includes a check that is not listed there:
+
+    - `matches_next_report`: the value equals the prior-year value in the key management indicators of the next year's report (tolerance: 0.1% or 1 million yen, whichever is larger). Companies restate past values, for example when accounting policies change, so a mismatch is not necessarily an error. Many companies restated total assets for fiscal years ending around March 2018 because the presentation of deferred taxes changed.
+
+    To see individual mismatches, use `company_financial_checks`.
+sources: [disclosure2]
+columns:
+  - name: check_name
+    title:
+      ja: 検算の名前
+      en: Check name
+    description:
+      ja: 検算の内容は company_financial_checks の説明にある
+      en: See the description of company_financial_checks for what each check compares
+    dimension: categorical
+  - name: column_name
+    title:
+      ja: 検算した列
+      en: Checked column
+    description:
+      ja: company_financials の列名
+      en: Column name of company_financials
+    dimension: categorical
+  - name: fiscal_year
+    title:
+      ja: 会計年度
+      en: Fiscal year
+  - name: accounting_standard
+    title:
+      ja: 会計基準
+      en: Accounting standards
+    dimension: categorical
+  - name: compared_rows
+    title:
+      ja: 比べた件数
+      en: Compared values
+    description:
+      ja: 値と比べる相手の値の両方がある決算期の数
+      en: Number of fiscal periods that have both the value and the value to compare with
+  - name: mismatched_rows
+    title:
+      ja: 合わなかった件数
+      en: Mismatched values
+    description:
+      ja: 差が許容を超えた決算期の数
+      en: Number of fiscal periods whose difference exceeds the tolerance

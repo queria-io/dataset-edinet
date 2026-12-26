@@ -29,6 +29,7 @@
 | `filings.company_metrics` | 1 行が 1 社・1 決算期。`company_financials` から計算した EBITDA・フリー・キャッシュ・フロー・粗利率・販管費率・流動比率・D/E レシオ・配当性向・DOE・前期比・3 年の年平均成長率・決算期末の PER・PBR・時価総額・配当利回り・業種内の順位と、業種・上場区分 |
 | `filings.industry_benchmarks` | 1 行が 1 業種・1 会計年度・1 指標。`company_metrics` の指標の業種内の四分位数と中央値 |
 | `filings.company_financial_checks` | 1 行が 1 件の検算の不一致。`company_financials` の値のうち、総資産 = 負債 + 純資産 などの検算が合わなかったもの |
+| `filings.company_financial_check_summary` | 1 行が 1 検算・1 列・1 会計年度・1 会計基準。検算で比べた件数と合わなかった件数 |
 | `filings.company_financial_history` | 1 行が 1 書類。有報と訂正有報の財務の値を、EDINET で公表された日時とともに並べたもの。ある時点で公表済みだった値を引ける |
 | `filings.business_results` | 1 行が 1 書類・1 会計年度。有報の主要経営指標を会計基準をまたいで統一したもの |
 | `filings.human_capital` | 1 行が 1 書類。有報の従業員の状況・女性活躍と育児休業の指標・女性役員 |
@@ -82,6 +83,16 @@ WHERE is_latest
     WHERE c.edinet_code = m.edinet_code AND c.period_end = m.period_end
   )
 ORDER BY industry, roe_industry_rank;
+```
+
+検算ごとに、合った割合を調べる:
+
+```sql
+SELECT check_name, column_name, sum(compared_rows) AS compared,
+  round(1 - sum(mismatched_rows) / sum(compared_rows), 4) AS match_rate
+FROM edinet.filings.company_financial_check_summary
+GROUP BY ALL
+ORDER BY check_name, column_name;
 ```
 
 2 社の売上高の推移を比べる:
@@ -228,9 +239,21 @@ ASOF LEFT JOIN history AS h
 
 ## 数字の検証
 
-値の誤りには、会社が XBRL に書いた値そのものの誤り（単位の書き誤りなど）と、どの要素を何の列にするかの対応表の誤りの 2 つがあります。この 2 つを、次の 2 段で見つけます。
+値の誤りには、会社が XBRL に書いた値そのものの誤り（単位の書き誤りなど）と、どの要素を何の列にするかの対応表の誤りの 2 つがあります。この 2 つを、有報の中で同じになるはずの数字どうしを比べて見つけます。
 
-- `company_financial_checks` に、検算が合わなかった値を 1 件 1 行で載せます。検算は、総資産 = 負債 + 純資産、売上総利益 ≦ 売上高 - 売上原価、損益計算書と「主要な経営指標等の推移」の当期純利益の一致、売上高が前後の決算期の 100 倍を超えて跳ねていないこと、有利子負債 ≦ 負債合計 の 5 つです。外れ値に見える値を使う前に、この表に載っていないかを確かめてください
+- 足し算: 総資産 = 負債 + 純資産、総資産 = 流動資産 + 固定資産 + 繰延資産、経常利益 = 営業利益 + 営業外の損益、現金の増減額 = 3 つのキャッシュ・フロー + 換算差額
+- 上限: 売上総利益 ≦ 売上高 - 売上原価、有利子負債 ≦ 負債合計
+- 同じ有報の別の場所: 財務諸表の本体の値と「主要な経営指標等の推移」の値、会社が載せた自己資本比率・ROE と計算した値
+- 桁: 売上高が前後の決算期から 100 倍を超えて離れていないこと、1 株当たり当期純利益が 当期純利益 / 株数 から 10 倍を超えて離れていないこと
+- 翌年の有報: 翌年の有報に前期の値として載った数字との一致。会社が過去の値を修正すると違ってくるので、件数だけを数えます
+
+結果は次の 2 つの表にあります。
+
+- `company_financial_checks` に、検算が合わなかった値を 1 件 1 行で載せます。外れ値に見える値を使う前に、この表に載っていないかを確かめてください
+- `company_financial_check_summary` に、検算ごと・列ごと・会計年度ごとの比べた件数と合わなかった件数を載せます
+
+合わない値を直したり消したりはしません。会社が書いた値のまま載せます。
+
 - ビルドのたびに、どれかの検算で `company_financials` の 1% を超える行が合わなくなったら失敗します（`tests/mart_company_financial_checks_within_limits.sql`）。会社の記載の誤りは毎年いくらか出ますが、対応表の誤りは多くの会社で同時に合わなくなるので、ここで止まります
 - `company_metrics` は、1 社 1 決算期 1 行であること、指標の値の範囲（流動比率・D/E レシオ・配当性向・PER・PBR・時価総額が負にならない、順位が 1 から業種の会社数まで）、会社ごとに最新の行がちょうど 1 行であることを検査します
 

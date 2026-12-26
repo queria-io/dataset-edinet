@@ -8,11 +8,13 @@ description:
 
     - 連結の値があれば連結、無ければ個別の値です
     - IFRS を採用する企業の値（RevenueIFRS など）は、JP GAAP の列に統合しています
+    - 外貨で決算を作る企業の値は、有報に並べて書かれた円換算の値です。円の値が無い項目は NULL です
   en: |-
     The "Selected Financial Data" (trends of key management indicators) in annual securities reports, standardized into the same columns regardless of accounting standard. Each row is one fiscal year of one document, with up to five fiscal years per document.
 
     - Consolidated values are used when available, and non-consolidated values otherwise.
     - Values of companies that adopt IFRS (such as RevenueIFRS) are merged into the Japanese GAAP columns.
+    - For companies that report in a foreign currency, values are the yen translations printed alongside. Items with no yen value are NULL.
 sources: [disclosure2]
 columns:
   - name: document_id

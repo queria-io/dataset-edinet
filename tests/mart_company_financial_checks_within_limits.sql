@@ -3,7 +3,7 @@
 -- company_financials の 1% を超える行が合わなかったときに失敗する。
 -- 対応表（seeds/financial_items.csv・seeds/summed_items.csv）で別の要素を拾うと、
 -- 多くの会社で同時に合わなくなるので、ここで止まる。
--- 2026-12 時点で、約 4 万 2 千行のうち合わなかったのは各検算で 30 行以下
+-- 2026-12 時点で、約 4 万 2 千行のうち合わなかったのは各検算で 100 行以下
 select
     c.check_name,
     count(*) as failed_rows,
