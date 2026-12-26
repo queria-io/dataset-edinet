@@ -7,10 +7,12 @@ description:
     EDINET に提出された書類（有価証券報告書・四半期報告書・大量保有報告書など）のメタデータです。1 行が 1 書類で、提出者の法人番号の列があります。
 
     - 取下げ・書類情報の修正・不開示があった書類は、最後の操作の後の状態です。提出と各回の操作の行は `document_history` にあります
+    - 日ごとの連番（`sequence_number`）には抜けがあります。2017-07-31〜09-15 と 2017-10-31〜12-28 に提出された書類に多く、合わせて約 1.7 万件です。EDINET の書類一覧に載っていない番号です
   en: |-
     Metadata of documents submitted to EDINET, such as annual securities reports, quarterly reports, and large shareholding reports. Each row is one document and includes the filer's corporate number.
 
     - For documents that were withdrawn, had their information corrected, or became non-disclosed, the row shows the state after the last operation. The rows for the submission and for each operation are in `document_history`.
+    - The daily sequence numbers (`sequence_number`) have gaps, mostly for documents submitted from 2017-07-31 to 2017-09-15 and from 2017-10-31 to 2017-12-28, about 17,000 in total. EDINET's document list does not include these numbers.
 primary_key: [document_id]
 sources: [disclosure2]
 columns:

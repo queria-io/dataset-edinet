@@ -15,6 +15,9 @@ from html.parser import HTMLParser
 _BLOCK_TAGS = {"p", "div", "h1", "h2", "h3", "h4", "h5", "h6", "li", "br"}
 SEP = "\ue000"  # 私用領域の文字。strip で消えない
 _SPACES = re.compile(r"[ \t\r\f\v　\xa0]+")
+# 表の構造に要らない属性。生の HTML の大半はインラインの style で、
+# これを外すと保存する大きさが数分の 1 になる
+_DROP_ATTRS = re.compile(r'\s(?:style|class|id|width|height|valign|align)="[^"]*"')
 
 
 @dataclass(frozen=True)
@@ -25,6 +28,11 @@ class Cell:
 
 Table = list[list[Cell]]
 Block = tuple[str, str | Table]  # ("text", 段落) か ("table", 表)
+
+
+def clean_html(html: str) -> str:
+    """表の構造に要らない属性を外す。"""
+    return _DROP_ATTRS.sub("", html)
 
 
 def normalize_text(s: str) -> str:

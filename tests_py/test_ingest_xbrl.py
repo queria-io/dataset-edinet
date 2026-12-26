@@ -36,7 +36,7 @@ def _zip(html: str) -> bytes:
 
 
 class FakeClient:
-    def get_document_xbrl(self, doc_id: str) -> bytes | None:
+    def download(self, doc_id: str) -> bytes | None:
         return _zip(INLINE.replace("<td>", '<td style="x">')) if doc_id == "S1" else None
 
 

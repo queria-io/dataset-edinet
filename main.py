@@ -25,6 +25,7 @@ from datetime import date, datetime, timedelta
 from pathlib import Path
 
 import duckdb
+import edinet_client
 import pyarrow as pa
 from dbt.cli.main import dbtRunner
 
@@ -32,20 +33,15 @@ from dbt.cli.main import dbtRunner
 sys.path.append(str(Path(__file__).parent / "shared" / "scripts"))
 import fdl_read  # noqa: E402  (shared/scripts/fdl_read.py)
 
-from edinet import affiliates, taxonomy, text_tables, xbrl
-from edinet.xbrl_facts import parse_instance, parse_labels
-from edinet.client import EdinetClient
+from edinet import affiliates, text_tables
+from edinet.html_table import clean_html
 from edinet.zip_restore import original_zip
-from edinet.codelist import (
-    COMPANY_FIELDS,
-    FUND_FIELDS,
-    fetch_company_master,
-    fetch_fund_master,
-)
 
 logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 logger.addHandler(logging.StreamHandler())
+
+USER_AGENT = "queria-dataset-edinet/1.0"
 
 DOCUMENTS_TABLE = "edinet._source.documents"
 PROGRESS_TABLE = "edinet._source.fetch_progress"
@@ -103,11 +99,11 @@ _ARROW_SCHEMA = pa.schema(
 )
 
 _COMPANIES_ARROW_SCHEMA = pa.schema(
-    [(f, pa.string()) for f in COMPANY_FIELDS] + [("_fetched_at", pa.timestamp("us"))]
+    [(f, pa.string()) for f in edinet_client.COMPANY_FIELDS] + [("_fetched_at", pa.timestamp("us"))]
 )
 
 _FUNDS_ARROW_SCHEMA = pa.schema(
-    [(f, pa.string()) for f in FUND_FIELDS] + [("_fetched_at", pa.timestamp("us"))]
+    [(f, pa.string()) for f in edinet_client.FUND_FIELDS] + [("_fetched_at", pa.timestamp("us"))]
 )
 
 _XBRL_PROGRESS_ARROW_SCHEMA = pa.schema(
@@ -252,14 +248,21 @@ def steps(argv: list[str]) -> list[str]:
     return [s for s in STEPS if s in argv] if argv else list(STEPS)
 
 
+def api_client() -> edinet_client.Client:
+    return edinet_client.Client(
+        os.environ["EDINET_API_KEY"],
+        interval=float(os.environ.get("EDINET_RATE_LIMIT_SECONDS", "4")),
+        user_agent=USER_AGENT,
+    )
+
+
 def main() -> None:
     target = os.environ.get("DBT_TARGET", "default")
     if sys.argv[1:] == ["restore-zips"]:
         folder = xbrl_dir()
         if folder is None:
             raise SystemExit("set EDINET_XBRL_DIR")
-        rate = float(os.environ.get("EDINET_RATE_LIMIT_SECONDS", "4"))
-        client = EdinetClient(os.environ["EDINET_API_KEY"], rate_limit_seconds=rate)
+        client = api_client()
         with _ducklake_connect() as conn:
             _ensure_xbrl_tables(conn)
             drop_pushed_zips(conn, folder)
@@ -294,14 +297,12 @@ def refresh_taxonomy() -> None:
 
 
 def ingest() -> None:
-    api_key = os.environ["EDINET_API_KEY"]
-    rate = float(os.environ.get("EDINET_RATE_LIMIT_SECONDS", "4"))
+    client = api_client()
     start = date.fromisoformat(
         os.environ.get("EDINET_BACKFILL_START", DEFAULT_BACKFILL_START)
     )
     end = date.today()
 
-    client = EdinetClient(api_key, rate_limit_seconds=rate)
     with _ducklake_connect() as conn:
         conn.execute("CREATE SCHEMA IF NOT EXISTS edinet._source")
         _ensure_tables(conn)
@@ -369,7 +370,7 @@ def run_dbt(commands: tuple[tuple[str, ...], ...], target: str) -> None:
 
 def ingest_documents(
     conn: duckdb.DuckDBPyConnection,
-    client: EdinetClient,
+    client: edinet_client.Client,
     targets: list[date],
 ) -> None:
     """対象日ごとに書類一覧を取得し、日単位で upsert + 進捗永続化する。"""
@@ -377,7 +378,7 @@ def ingest_documents(
     for i, d in enumerate(targets, 1):
         # 1 時間を超える取り込みでも読み取りのトークンが切れないよう、トランザクションの外で張り直す
         fdl_read.refresh(conn)
-        results = client.get_documents(d.isoformat())
+        results = client.filings(d)
         _write_date(conn, d, results)
         if i % 50 == 0 or i == total:
             n = conn.execute(f"SELECT count(*) FROM {DOCUMENTS_TABLE}").fetchone()[0]
@@ -386,14 +387,14 @@ def ingest_documents(
 
 def ingest_companies(conn: duckdb.DuckDBPyConnection) -> None:
     """EDINETコードリスト（提出者マスタ）を全件スナップショットで置き換える。"""
-    rows = fetch_company_master()
+    rows = edinet_client.companies(user_agent=USER_AGENT)
     _replace_snapshot(conn, COMPANIES_TABLE, rows, _COMPANIES_ARROW_SCHEMA)
     logger.info("companies snapshot: %d rows", len(rows))
 
 
 def ingest_funds(conn: duckdb.DuckDBPyConnection) -> None:
     """ファンドコードリスト（ファンドマスタ）を全件スナップショットで置き換える。"""
-    rows = fetch_fund_master()
+    rows = edinet_client.funds(user_agent=USER_AGENT)
     _replace_snapshot(conn, FUNDS_TABLE, rows, _FUNDS_ARROW_SCHEMA)
     logger.info("funds snapshot: %d rows", len(rows))
 
@@ -423,10 +424,9 @@ def _text_table_rows(doc_id: str, facts: list[dict]) -> list[dict]:
 
 def _read_xbrl(doc_id: str, raw: bytes | None, now: datetime) -> dict[str, list[dict]]:
     """type=1 の ZIP を、値・context・会社のラベル・関係会社の行に分ける。"""
-    instance = xbrl.instance_from_zip(raw) if raw else None
-    if instance is None:
+    filing = edinet_client.read_filing(raw) if raw else None
+    if filing is None:
         return {"facts": [], "contexts": [], "labels": [], "namespaces": [], "affiliates": [], "text_tables": []}
-    namespaces, contexts, facts = parse_instance(instance)
     fact_rows = [
         {
             "doc_id": doc_id,
@@ -437,10 +437,10 @@ def _read_xbrl(doc_id: str, raw: bytes | None, now: datetime) -> dict[str, list[
             "decimals": f.decimals,
             "is_nil": f.is_nil,
             # テキストブロックの HTML は表の構造に要らない属性を外して持つ
-            "value": xbrl.clean_html(f.value) if f.value and f.element_id.endswith("TextBlock") else f.value,
+            "value": clean_html(f.value) if f.value and f.element_id.endswith("TextBlock") else f.value,
             "_fetched_at": now,
         }
-        for seq, f in enumerate(facts)
+        for seq, f in enumerate(filing.facts)
     ]
     return {
         "facts": fact_rows,
@@ -453,14 +453,13 @@ def _read_xbrl(doc_id: str, raw: bytes | None, now: datetime) -> dict[str, list[
                 "instant": c.instant,
                 "members": json.dumps([list(m) for m in c.members]) if c.members else None,
             }
-            for cid, c in contexts.items()
+            for cid, c in filing.contexts.items()
         ],
         "labels": [
             {"doc_id": doc_id, "element_id": e, "role": r, "lang": lang, "label": text}
-            for lab in xbrl.label_files_from_zip(raw)
-            for e, r, lang, text in parse_labels(lab)
+            for e, r, lang, text in filing.labels
         ],
-        "namespaces": [{"doc_id": doc_id, "prefix": p, "uri": u} for p, u in namespaces.items()],
+        "namespaces": [{"doc_id": doc_id, "prefix": p, "uri": u} for p, u in filing.namespaces.items()],
         "affiliates": _affiliate_rows(doc_id, fact_rows),
         "text_tables": _text_table_rows(doc_id, fact_rows),
     }
@@ -519,7 +518,7 @@ def drop_pushed_zips(conn: duckdb.DuckDBPyConnection, folder: Path) -> None:
 
 
 def restore_zips(
-    conn: duckdb.DuckDBPyConnection, client: EdinetClient, folder: Path, limit: int, after: str = ""
+    conn: duckdb.DuckDBPyConnection, client: edinet_client.Client, folder: Path, limit: int, after: str = ""
 ) -> None:
     """未保存の ZIP を書類管理番号順に再取得する。初回の取得記録と財務データは残す。"""
     if not 1 <= limit <= 1000:
@@ -540,7 +539,7 @@ def restore_zips(
         path = folder / f"{doc_id}.zip"
         raw = path.read_bytes() if path.is_file() else None
         if raw is None or hashlib.sha256(raw).hexdigest() != digest:
-            raw = client.get_document_xbrl(doc_id)
+            raw = client.download(doc_id)
         if not raw:
             logger.warning("ZIP unavailable: %s", doc_id)
             continue
@@ -570,7 +569,7 @@ def xbrl_dir() -> Path | None:
 
 def ingest_xbrl(
     conn: duckdb.DuckDBPyConnection,
-    client: EdinetClient,
+    client: edinet_client.Client,
     doc_ids: list[str],
     folder: Path | None = None,
     zip_only: list[str] | None = None,
@@ -624,10 +623,10 @@ def ingest_xbrl(
             logger.info("  stop at %s (EDINET_FETCH_UNTIL), %d/%d docs", until, i - 1, total)
             break
         now = datetime.now()
-        raw = client.get_document_xbrl(doc_id)
+        raw = client.download(doc_id)
         # 取得済み書類の ZIP を補うときは財務データと進捗に触れない。
         if i > len(doc_ids):
-            if raw and xbrl.instance_from_zip(raw) is not None:
+            if raw and edinet_client.read_filing(raw) is not None:
                 batch["files"].extend(keep_zip(folder, doc_id, raw, now))
             if len(batch["files"]) >= XBRL_BATCH_SIZE:
                 flush()
@@ -741,13 +740,14 @@ def ingest_taxonomy(conn: duckdb.DuckDBPyConnection) -> None:
     """
     have = {r[0] for r in conn.execute(f"SELECT DISTINCT release FROM {TAXONOMY_LABELS_TABLE}").fetchall()}
     try:
-        releases = taxonomy.list_releases(skip=have)
+        releases = edinet_client.taxonomies(skip=have, user_agent=USER_AGENT)
     except OSError as e:
         logger.warning("taxonomy: release list unavailable (%s)", e)
         return
-    for release, url in releases:
+    for taxonomy in releases:
+        release, url = taxonomy
         try:
-            labels = taxonomy.release_labels(taxonomy.fetch(url))
+            labels = edinet_client.taxonomy_labels(taxonomy.download(user_agent=USER_AGENT))
         except (OSError, zipfile.BadZipFile) as e:
             logger.warning("taxonomy %s: unavailable (%s)", release, e)
             continue
@@ -886,12 +886,12 @@ def _ensure_tables(conn: duckdb.DuckDBPyConnection) -> None:
         f"CREATE TABLE IF NOT EXISTS {PROGRESS_TABLE} "
         "(fetch_date DATE, fetched_at TIMESTAMP, doc_count INTEGER)"
     )
-    company_cols = ", ".join(f'"{f}" VARCHAR' for f in COMPANY_FIELDS)
+    company_cols = ", ".join(f'"{f}" VARCHAR' for f in edinet_client.COMPANY_FIELDS)
     conn.execute(
         f"CREATE TABLE IF NOT EXISTS {COMPANIES_TABLE} "
         f"({company_cols}, _fetched_at TIMESTAMP)"
     )
-    fund_cols = ", ".join(f'"{f}" VARCHAR' for f in FUND_FIELDS)
+    fund_cols = ", ".join(f'"{f}" VARCHAR' for f in edinet_client.FUND_FIELDS)
     conn.execute(
         f"CREATE TABLE IF NOT EXISTS {FUNDS_TABLE} ({fund_cols}, _fetched_at TIMESTAMP)"
     )
