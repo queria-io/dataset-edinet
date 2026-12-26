@@ -18,6 +18,8 @@ import json
 import logging
 import os
 import sys
+import tempfile
+import time
 import zipfile
 from collections.abc import Generator
 from contextlib import contextmanager
@@ -28,12 +30,13 @@ import duckdb
 import edinet_client
 import pyarrow as pa
 from dbt.cli.main import dbtRunner
+from fdl.stores import StoreError, open_store
 
 
 sys.path.append(str(Path(__file__).parent / "shared" / "scripts"))
 import fdl_read  # noqa: E402  (shared/scripts/fdl_read.py)
 
-from edinet import affiliates, text_tables
+from edinet import affiliates, recovery, text_tables
 from edinet.html_table import clean_html
 from edinet.zip_restore import original_zip
 
@@ -316,6 +319,7 @@ def ingest() -> None:
         folder = xbrl_dir()
         if folder is not None:
             drop_pushed_zips(conn, folder)
+            recover_zips(conn, client, folder)
         # 表を足したばかりで空なら、取得済みの書類の HTML から作る（新しく取る書類が入る前に見る）
         backfill_text_tables = _is_empty(conn, TEXT_TABLES_TABLE)
         xbrl_doc_ids, zip_only = _xbrl_docs_to_fetch(conn, keep_zips=folder is not None)
@@ -489,21 +493,140 @@ def fetch_deadline(until: str | None, start: datetime) -> datetime | None:
     return t if t > start else t + timedelta(days=1)
 
 
-def keep_zip(folder: Path | None, doc_id: str, raw: bytes | None, now: datetime) -> list[dict]:
-    """type=1 の ZIP を ``folder`` に ``<doc_id>.zip`` で置き、xbrl_files の行を返す。
+def zip_store():
+    """公開ビルドでは FDL と同じ認証・保存先を使う。ローカルビルドはファイルを残す。"""
+    if os.environ.get("EDINET_UPLOAD_ZIPS") != "1":
+        return None
+    remote = os.environ["FDL_REMOTE"]
+    if not remote or not os.environ.get("FDL_WORKING"):
+        raise RuntimeError("Missing FDL build configuration")
+    if not remote.startswith(("https://", "s3://")):
+        if "://" not in remote or remote.startswith("file://"):
+            return None
+        raise RuntimeError("Unsupported ZIP destination")
+    store = open_store(remote)
+    if remote.startswith("https://") and not store.token:
+        raise RuntimeError("Authenticated ZIP upload required")
+    return store
 
-    置いた ZIP は fdl commit --assets がアセット (assets/<sha256>) として上げる。
-    ``folder`` が無いときは置かず、行も作らない（行が指すファイルが無いと push が通らない）。
-    """
+
+class TransferFailed(RuntimeError):
+    """転送または読み戻しを 3 回試しても確認できなかった。"""
+
+
+def upload_zip(store, path: Path, digest: str) -> None:
+    """同じキーへの再送は上書きせず、既存の場合も本体を照合する。"""
+    key = f"assets/{digest}"
+    for attempt in range(3):
+        try:
+            try:
+                store.put_file(key, path, content_type="application/zip", if_none_match="*")
+            except StoreError as error:
+                if error.status != 412:
+                    raise
+            if hashlib.sha256(store.get(key)).hexdigest() != digest:
+                raise ValueError("remote SHA-256 mismatch")
+            break
+        except Exception as error:
+            logger.warning("ZIP %s attempt %d failed (%s)", path.name, attempt + 1, type(error).__name__)
+            if attempt == 2:
+                raise TransferFailed(f"ZIP upload not verified: {path.name} ({digest})") from error
+            time.sleep(2 ** attempt)
+    if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        raise RuntimeError(f"ZIP changed during upload: {path.name}")
+    path.unlink()
+
+
+def keep_zip(folder: Path | None, doc_id: str, raw: bytes | None, now: datetime, *, store=None) -> list[dict]:
+    """原本を保存し、公開ビルドでは読み戻しが済んでから取得記録を返す。"""
     if folder is None or raw is None:
         return []
-    (folder / f"{doc_id}.zip").write_bytes(raw)
-    return [{"doc_id": doc_id, "sha256": hashlib.sha256(raw).hexdigest(), "bytes": len(raw), "fetched_at": now}]
+    digest = hashlib.sha256(raw).hexdigest()
+    path = folder / f"{doc_id}.zip"
+    # 再取得で ZIP の日時だけが変わることもある。未照合の原本は上書きしない。
+    if path.exists() and hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+        path = folder / f"{doc_id}.{digest}.zip"
+    if path.exists():
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            raise ValueError(f"ZIP already exists with different contents: {path.name}")
+    else:
+        # 書き込み途中の ZIP を次の実行で再利用しない。同時作成でも既存ファイルを守る。
+        with tempfile.NamedTemporaryFile(dir=folder) as tmp:
+            tmp.write(raw)
+            tmp.flush()
+            os.link(tmp.name, path)
+    if store is not None:
+        # 転送後、配布表の公開前に停止しても書類番号から保存先を追えるようにする。
+        logger.info("ZIP doc_id=%s sha256=%s fetched_at=%s bytes=%d", doc_id, digest, now.isoformat(), len(raw))
+        upload_zip(store, path, digest)
+    return [{"doc_id": doc_id, "sha256": digest, "bytes": len(raw), "fetched_at": now}]
+
+
+def public_zips(conn, ids: list[str]) -> set[str]:
+    # R2 障害中に書類一覧を読み直さずに済むよう、転送前に配布表と同じ条件で確認する。
+    if not ids or not os.environ.get("EDINET_RECOVERY_DIR"):
+        return set()
+    rows = conn.execute(
+        f"""SELECT "docID" FROM {DOCUMENTS_TABLE} WHERE "docID" IN (SELECT unnest(?))
+            AND "withdrawalStatus" = '0' AND "disclosureStatus" = '0'
+            AND "legalStatus" IN ('1', '2') AND "xbrlFlag" = '1'""", [ids]
+    ).fetchall()
+    return {row[0] for row in rows}
+
+
+def save_zip(folder, doc_id, raw, now, store, kind, eligible):
+    try:
+        return keep_zip(folder, doc_id, raw, now, store=store)
+    except TransferFailed:
+        if doc_id in eligible:
+            recovery.stage(Path(os.environ["EDINET_RECOVERY_DIR"]), doc_id, raw, now, kind)
+        raise
+
+
+def recover_zips(conn, client, folder: Path) -> None:
+    directory = os.environ.get("EDINET_RECOVERY_DIR")
+    if not directory:
+        return
+    for source in sorted(Path(directory).glob("[0-9]*"), key=lambda p: int(p.name)):
+        record = json.loads((source / "record.json").read_text())
+        doc_id = record["doc_id"]
+        digest = record["sha256"]
+        fdl_read.refresh(conn)
+        if doc_id not in public_zips(conn, [doc_id]):
+            logger.warning("Skipping non-public or unknown ZIP: %s", doc_id)
+            continue
+        saved = conn.execute(f"SELECT sha256 FROM {XBRL_ASSETS_TABLE} WHERE doc_id = ?", [doc_id]).fetchone()
+        if saved:
+            if saved[0] != digest:
+                logger.warning("Keeping existing ZIP with different digest: %s", doc_id)
+            continue
+        previous = conn.execute(
+            f"SELECT sha256, fetched_at FROM {XBRL_FILES_TABLE} WHERE doc_id = ?", [doc_id]
+        ).fetchone()
+        raw = (source / "original.zip").read_bytes()
+        if hashlib.sha256(raw).hexdigest() != digest:
+            raise ValueError(f"Changed recovery ZIP: {doc_id}")
+        now = datetime.fromisoformat(record["fetched_at"])
+        kind = record["kind"]
+        if kind == "restore":
+            if previous != (digest, now):
+                raise ValueError(f"Recovery conflicts with ZIP history: {doc_id}")
+            keep_zip(folder, doc_id, raw, now, store=zip_store())
+            conn.execute(f"INSERT INTO {XBRL_ASSETS_TABLE} SELECT * FROM {XBRL_FILES_TABLE} WHERE doc_id = ?", [doc_id])
+        elif previous:
+            raise ValueError(f"Unexpected ZIP history: {doc_id}")
+        else:
+            docs, supplements = ([doc_id], []) if kind == "new" else ([], [doc_id])
+            ingest_xbrl(conn, client, docs, folder, supplements, recovered=(raw, now))
+        logger.info("Recovered ZIP %s from artifact %s", doc_id, source.name)
 
 
 def drop_pushed_zips(conn: duckdb.DuckDBPyConnection, folder: Path) -> None:
-    """前回の配布表と内容が一致する ZIP だけを消す。旧版のビューは対象外。"""
-    if not os.environ.get("FDL_WORKING") or not conn.execute(
+    """配布表、ローカル、配布先から読み戻した ZIP の SHA-256 が一致したときだけ消す。"""
+    remote = os.environ.get("FDL_REMOTE", "")
+    if not remote.startswith(("https://", "s3://")) or not os.environ.get("FDL_WORKING"):
+        return
+    if not conn.execute(
         """SELECT 1 FROM information_schema.tables WHERE table_catalog = 'edinet'
            AND table_schema = 'filings' AND table_name = 'raw_xbrl_files'
            AND table_type = 'BASE TABLE'"""
@@ -512,8 +635,31 @@ def drop_pushed_zips(conn: duckdb.DuckDBPyConnection, folder: Path) -> None:
     pushed = dict(
         conn.execute("SELECT document_id, sha256 FROM edinet.filings.raw_xbrl_files").fetchall()
     )
+    store = None
     for path in folder.glob("*.zip"):
-        if path.stem in pushed and hashlib.sha256(path.read_bytes()).hexdigest() == pushed[path.stem]:
+        doc_id, _, suffix = path.stem.partition(".")
+        digest = pushed.get(doc_id)
+        if not digest or (suffix and suffix != digest) or path.is_symlink():
+            continue
+        if hashlib.sha256(path.read_bytes()).hexdigest() != digest:
+            continue
+        try:
+            if store is None:
+                store = open_store(remote)
+                # メンバー認証のない公開 URL は配信キャッシュから返る場合がある。
+                if remote.startswith("https://") and not store.token:
+                    logger.warning("Keeping local ZIPs: no authenticated asset reader")
+                    return
+            body = store.get(f"assets/{digest}")
+        except Exception as error:
+            # 認証・通信エラーを含め、読み戻せなければ次回のビルドで再照合する。
+            logger.warning("Keeping %s: asset read failed (%s)", path.name, type(error).__name__)
+            continue
+        if hashlib.sha256(body).hexdigest() != digest:
+            logger.warning("Keeping %s: remote SHA-256 mismatch", path.name)
+            continue
+        # 通信中にファイルが差し替わっていないことを確認する。
+        if not path.is_symlink() and path.is_file() and hashlib.sha256(path.read_bytes()).hexdigest() == digest:
             path.unlink()
 
 
@@ -535,10 +681,15 @@ def restore_zips(
         """, [after, limit]
     ).fetchall()
     rows = []
+    store = zip_store() if candidates else None
+    eligible = public_zips(conn, [row[0] for row in candidates])
     for doc_id, digest, size, fetched_at in candidates:
-        path = folder / f"{doc_id}.zip"
-        raw = path.read_bytes() if path.is_file() else None
-        if raw is None or hashlib.sha256(raw).hexdigest() != digest:
+        for path in (folder / f"{doc_id}.zip", folder / f"{doc_id}.{digest}.zip"):
+            if path.is_file():
+                raw = path.read_bytes()
+                if hashlib.sha256(raw).hexdigest() == digest:
+                    break
+        else:
             raw = client.download(doc_id)
         if not raw:
             logger.warning("ZIP unavailable: %s", doc_id)
@@ -547,7 +698,7 @@ def restore_zips(
         if original is None:
             logger.warning("ZIP differs from initial download: %s", doc_id)
             continue
-        rows.extend(keep_zip(folder, doc_id, original, fetched_at))
+        rows.extend(save_zip(folder, doc_id, original, fetched_at, store, "restore", eligible))
     if rows:
         fdl_read.refresh(conn)
         conn.register("_restored", pa.Table.from_pylist(rows, schema=_XBRL_FILES_ARROW_SCHEMA))
@@ -573,6 +724,8 @@ def ingest_xbrl(
     doc_ids: list[str],
     folder: Path | None = None,
     zip_only: list[str] | None = None,
+    *,
+    recovered: tuple[bytes, datetime] | None = None,
 ) -> None:
     """XBRL 本体 (type=1) を取り、値・context・会社のラベルと関係会社の表を入れる。
 
@@ -587,6 +740,10 @@ def ingest_xbrl(
     """
     targets = doc_ids + (zip_only or [])
     total = len(targets)
+    if recovered and total != 1:
+        raise ValueError("Expected one document per recovery ZIP")
+    store = zip_store() if targets and folder is not None else None
+    eligible = set() if recovered else public_zips(conn, targets)
     batch: dict[str, list[dict]] = {key: [] for key, _, _ in _XBRL_TABLES}
     docs: list[str] = []
 
@@ -622,17 +779,23 @@ def ingest_xbrl(
         if until is not None and datetime.now() >= until:
             logger.info("  stop at %s (EDINET_FETCH_UNTIL), %d/%d docs", until, i - 1, total)
             break
-        now = datetime.now()
-        raw = client.download(doc_id)
+        if recovered:
+            raw, now = recovered
+        else:
+            now = datetime.now()
+            raw = client.download(doc_id)
         # 取得済み書類の ZIP を補うときは財務データと進捗に触れない。
         if i > len(doc_ids):
             if raw and edinet_client.read_filing(raw) is not None:
-                batch["files"].extend(keep_zip(folder, doc_id, raw, now))
+                batch["files"].extend(save_zip(
+                    folder, doc_id, raw, now, store, "supplement", eligible
+                ))
             if len(batch["files"]) >= XBRL_BATCH_SIZE:
                 flush()
             continue
+        files = save_zip(folder, doc_id, raw, now, store, "new", eligible)
         read = _read_xbrl(doc_id, raw, now)
-        read["files"] = keep_zip(folder, doc_id, raw, now)
+        read["files"] = files
         for key, rows in read.items():
             batch[key].extend(rows)
         n = len(read["facts"])

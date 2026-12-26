@@ -2,6 +2,7 @@ import hashlib
 import io
 import zipfile
 from datetime import datetime, timedelta
+from unittest.mock import Mock
 
 import duckdb
 import pytest
@@ -71,3 +72,81 @@ def test_restore_zips(tmp_path):
     assert conn.execute(
         f"SELECT doc_id, sha256, fetched_at FROM {main.XBRL_ASSETS_TABLE} ORDER BY doc_id"
     ).fetchall() == [("D", SHA, FETCHED), ("F", SHA, FETCHED)]
+
+
+@pytest.fixture
+def pending_zip(tmp_path, monkeypatch):
+    monkeypatch.setenv("FDL_WORKING", "work.sqlite")
+    monkeypatch.setenv("FDL_REMOTE", "https://example.invalid/edinet/")
+    store = Mock(token="test")
+    monkeypatch.setattr(main, "open_store", lambda remote: store)
+    main.keep_zip(tmp_path, "S1", ORIGINAL, FETCHED)
+    with duckdb.connect() as conn:
+        conn.execute("ATTACH ':memory:' AS edinet")
+        conn.execute("CREATE SCHEMA edinet.filings")
+        conn.execute("CREATE TABLE edinet.filings.raw_xbrl_files AS SELECT 'S1' AS document_id, ? AS sha256", [SHA])
+        yield conn, store, tmp_path / "S1.zip"
+
+
+@pytest.mark.parametrize("failed", [FileNotFoundError(), TimeoutError(), PermissionError(), ORIGINAL[:-1], archive(FETCHED)])
+def test_keep_until_readback_matches(pending_zip, failed):
+    conn, store, path = pending_zip
+    store.get.side_effect = [failed, ORIGINAL]
+    main.drop_pushed_zips(conn, path.parent)
+    assert path.read_bytes() == ORIGINAL
+    store.get.assert_called_once_with(f"assets/{SHA}")
+    main.drop_pushed_zips(conn, path.parent)
+    assert not path.exists()
+
+
+def test_keep_without_authenticated_remote(pending_zip, monkeypatch):
+    conn, store, path = pending_zip
+    store.get.return_value = ORIGINAL
+    store.token = None
+    main.drop_pushed_zips(conn, path.parent)
+    monkeypatch.delenv("FDL_REMOTE")
+    main.drop_pushed_zips(conn, path.parent)
+    store.get.assert_not_called()
+    assert path.read_bytes() == ORIGINAL
+
+
+def test_keep_if_replaced_during_readback(pending_zip):
+    conn, store, path = pending_zip
+    replacement = archive(FETCHED)
+
+    def get(key):
+        path.write_bytes(replacement)
+        return ORIGINAL
+
+    store.get.side_effect = get
+    main.drop_pushed_zips(conn, path.parent)
+    assert path.read_bytes() == replacement
+
+
+def test_retry_does_not_overwrite_unverified_original(pending_zip):
+    conn, store, path = pending_zip
+    other = archive(FETCHED)
+    (row,) = main.keep_zip(path.parent, "S1", other, FETCHED)
+    extra = path.with_name(f"S1.{row['sha256']}.zip")
+    assert extra.read_bytes() == other
+    assert path.read_bytes() == ORIGINAL
+    conn.execute("UPDATE edinet.filings.raw_xbrl_files SET sha256 = ?", [row["sha256"]])
+    store.get.return_value = other
+    main.drop_pushed_zips(conn, path.parent)
+    assert path.read_bytes() == ORIGINAL
+    assert not extra.exists()
+
+
+def test_r2_readback_after_failed_transfer(pending_zip, monkeypatch):
+    conn, store, path = pending_zip
+    monkeypatch.setenv("FDL_REMOTE", "s3://bucket/edinet/")
+    remote = {}
+    store.get.side_effect = remote.__getitem__
+    # 配布表は作成済みでも、転送に失敗して R2 に原本がない。
+    main.drop_pushed_zips(conn, path.parent)
+    assert path.read_bytes() == ORIGINAL
+    remote[f"assets/{SHA}"] = ORIGINAL
+    main.drop_pushed_zips(conn, path.parent)
+    assert not path.exists()
+
+
