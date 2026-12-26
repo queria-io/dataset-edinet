@@ -6,6 +6,8 @@ dependencies = [
     "dbt-core>=1.11.2",
     "dbt-duckdb>=1.10.0",
     "edinet-client>=0.1.0",
+    # 1.5.4 は 18 桁を超える decimal の列の統計（最小値・最大値）を DuckLake に誤って書く
+    "duckdb>=1.5.6,<2",
     "pyarrow",
     "fdl-cli>=0.33.0",
 ]

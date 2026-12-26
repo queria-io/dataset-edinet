@@ -6,6 +6,7 @@
 -- 半期報告書は中間期（Interim*）のコンテキストを当期、前年の中間期（Prior1Interim*）を前期として読む。
 -- 両方が読むので、ファクトを 1 回だけ読むよう table にする
 -- どの要素を何の列にするかは seeds/financial_items.csv が決める（priority の小さい要素を優先）。
+-- priority が同じ要素が 1 書類に複数あるときは、値の大きい要素を使う。
 -- 値は財務諸表の本体の要素を先に、主要な経営指標（jpcrp_cor:*SummaryOfBusinessResults）を後に引く。
 -- 売上高だけは業種ごとに本体の要素が違う（営業収益・経常収益など）ので、会社が選んで書いた経営指標を先に引く。
 -- 書類一覧は取下げの操作日にも同じ document_id を載せるので、取下げを示す行が 1 つでもある書類は使わない。
@@ -208,12 +209,13 @@ summed as (
 -- 連結財務諸表の無い書類は個別の値を先に使い、個別のコンテキストに無い列（連結のコンテキストに書かれた
 -- 従業員数など）だけ連結のコンテキストの値を使う。連結財務諸表の無い書類の値はどちらも提出会社の値。
 -- 連結の書類では連結のコンテキストの値を先に使い、basis = company の行は連結の値が無いときだけ使う
+-- 売上高・営業収益・営業総収入は priority が同じ。営業収益は売上高を含むので、同じ書類に複数あるときは大きい値が売上高にあたる
 picked as (
     select
         f.document_id,
         f.item,
         f.is_prior,
-        arg_min(f.numeric_value, (f.is_consolidated <> b.is_consolidated, f.priority)) as value
+        arg_min(f.numeric_value, (f.is_consolidated <> b.is_consolidated, f.priority, -f.numeric_value)) as value
     from facts as f
     join doc_basis as b using (document_id)
     where case

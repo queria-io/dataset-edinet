@@ -23,46 +23,100 @@ primary_key: [edinet_code, period_end, element_id]
 sources: [disclosure2]
 columns:
   - name: edinet_code
-    title: 提出者EDINETコード
-    description: companies と結合でき、業種や上場区分を取得できる
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
+    description:
+      ja: companies と結合でき、業種や上場区分を取得できる
+      en: Can be joined with companies to get industry, listing category, etc.
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 13桁。houjin_bangou / gbizinfo と結合できる
+      en: 13 digits. Can be joined with houjin_bangou / gbizinfo
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: fiscal_year
-    title: 会計年度
-    description: period_end の年
+    title:
+      ja: 会計年度
+      en: Fiscal year
+    description:
+      ja: period_end の年
+      en: Year of period_end
   - name: period_end
-    title: 当期会計期間（至）
+    title:
+      ja: 当期会計期間（至）
+      en: Current accounting period (to)
   - name: accounting_standard
-    title: 会計基準
-    description: Japan GAAP・IFRS・US GAAP など。company_financials と同じ
+    title:
+      ja: 会計基準
+      en: Accounting standards
+    description:
+      ja: Japan GAAP・IFRS・US GAAP など。company_financials と同じ
+      en: Japan GAAP, IFRS, US GAAP, etc. Same as company_financials
     dimension: categorical
   - name: is_consolidated
-    title: 連結
-    description: true なら連結の費目、false なら個別
+    title:
+      ja: 連結
+      en: Consolidated
+    description:
+      ja: true なら連結の費目、false なら個別
+      en: true means consolidated expense items, false means non-consolidated
   - name: element_id
-    title: XBRL の要素
-    description: jppfs_cor:SalariesAndAllowancesSGA など。会社独自の費目は提出者ごとの名前空間が付く
+    title:
+      ja: XBRL の要素
+      en: XBRL element
+    description:
+      ja: jppfs_cor:SalariesAndAllowancesSGA など。会社独自の費目は提出者ごとの名前空間が付く
+      en: jppfs_cor:SalariesAndAllowancesSGA, etc. Company-specific expense items carry a namespace for each filer
   - name: item_name
-    title: 費目
-    description: 書類またはタクソノミのラベル（「給料及び手当」など）
+    title:
+      ja: 費目
+      en: Expense item
+    description:
+      ja: 書類またはタクソノミのラベル（「給料及び手当」など）
+      en: Label in the document or taxonomy (e.g. "給料及び手当" (salaries and allowances))
   - name: amount
-    title: 金額
-    description: 円
+    title:
+      ja: 金額
+      en: Amount
+    description:
+      ja: 円
+      en: yen
   - name: share_of_sga
-    title: 販管費に占める割合
-    description: amount を同じ書類・同じ連結・個別の販売費及び一般管理費の合計で割った値
+    title:
+      ja: 販管費に占める割合
+      en: Share of SG&A expenses
+    description:
+      ja: amount を同じ書類・同じ連結・個別の販売費及び一般管理費の合計で割った値
+      en: amount divided by the total selling, general and administrative expenses of the same document and the same consolidated/non-consolidated basis
   - name: ratio_to_revenue
-    title: 売上高に対する割合
-    description: amount を company_financials の revenue で割った値。費目と company_financials の連結・個別が違うときは NULL
+    title:
+      ja: 売上高に対する割合
+      en: Ratio to net sales
+    description:
+      ja: amount を company_financials の revenue で割った値。費目と company_financials の連結・個別が違うときは NULL
+      en: amount divided by revenue of company_financials. NULL when the consolidated/non-consolidated basis of the expense item and company_financials differs
   - name: document_id
-    title: 書類管理番号
-    description: 値を取った有報。documents / financial_facts と結合できる
+    title:
+      ja: 書類管理番号
+      en: Document control number
+    description:
+      ja: 値を取った有報。documents / financial_facts と結合できる
+      en: Annual securities report from which the value was taken. Can be joined to documents / financial_facts
   - name: source_url
-    title: 出典 URL
-    description: EDINET の書類の閲覧ページ
+    title:
+      ja: 出典 URL
+      en: Source URL
+    description:
+      ja: EDINET の書類の閲覧ページ
+      en: EDINET document viewing page

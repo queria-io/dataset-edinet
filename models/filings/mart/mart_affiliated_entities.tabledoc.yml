@@ -18,73 +18,157 @@ description:
 sources: [disclosure2]
 columns:
   - name: document_id
-    title: 書類管理番号
-    description: documents と結合できる
+    title:
+      ja: 書類管理番号
+      en: Document control number
+    description:
+      ja: documents と結合できる
+      en: Can be joined with documents
   - name: edinet_code
-    title: 提出者EDINETコード
-    description: 関係会社の情報を載せた会社（提出会社）の EDINET コード
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
+    description:
+      ja: 関係会社の情報を載せた会社（提出会社）の EDINET コード
+      en: EDINET code of the company (filing company) that listed the information on affiliated companies
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 提出会社の法人番号（13桁）。関係会社の法人番号ではない
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 提出会社の法人番号（13桁）。関係会社の法人番号ではない
+      en: Corporate number (13 digits) of the filing company. Not the corporate number of an affiliated company
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: period_end
-    title: 当期会計期間（至）
+    title:
+      ja: 当期会計期間（至）
+      en: Current accounting period (to)
   - name: fiscal_year
-    title: 会計年度
-    description: period_end の年
+    title:
+      ja: 会計年度
+      en: Fiscal year
+    description:
+      ja: period_end の年
+      en: Year of period_end
   - name: submit_date
-    title: 提出日
+    title:
+      ja: 提出日
+      en: Submission date
   - name: row_sequence
-    title: 書類内の並び順
-    description: 0 始まり
+    title:
+      ja: 書類内の並び順
+      en: Sort order within the document
+    description:
+      ja: 0 始まり
+      en: Starts at 0
   - name: category
-    title: 区分（記載のまま）
-    description: 有報の見出しの区分名（連結子会社・持分法適用関連会社・持分法適用会社・その他の関係会社の子会社など）
+    title:
+      ja: 区分（記載のまま）
+      en: Category (as written)
+    description:
+      ja: 有報の見出しの区分名（連結子会社・持分法適用関連会社・持分法適用会社・その他の関係会社の子会社など）
+      en: Category name of the heading in the annual securities report (consolidated subsidiaries, equity-method affiliates, equity-method companies, subsidiaries of other affiliated companies, etc.)
     dimension: categorical
   - name: category_group
-    title: 区分
-    description: category を 親会社・連結子会社・非連結子会社・持分法適用会社・関連会社・その他の関係会社 にまとめたもの
+    title:
+      ja: 区分
+      en: Category
+    description:
+      ja: category を 親会社・連結子会社・非連結子会社・持分法適用会社・関連会社・その他の関係会社 にまとめたもの
+      en: category grouped into "親会社" (parent company), "連結子会社" (consolidated subsidiary), "非連結子会社" (non-consolidated subsidiary), "持分法適用会社" (equity-method company), "関連会社" (affiliate) and "その他の関係会社" (other related company)
     dimension: categorical
   - name: name
-    title: 関係会社の名称
-    description: 注記番号（「（注）３」「※１」）を外し、折り返しで入った和文どうしの間の空白を詰めたもの
+    title:
+      ja: 関係会社の名称
+      en: Name of affiliated company
+    description:
+      ja: 注記番号（「（注）３」「※１」）を外し、折り返しで入った和文どうしの間の空白を詰めたもの
+      en: Note numbers ("（注）３", "※１") are removed, and spaces between Japanese text introduced by line wrapping are closed up
   - name: note_refs
-    title: 注記番号
-    description: 名称に付いていた注記番号（特定子会社などを示す）。注記の本文は含まない
+    title:
+      ja: 注記番号
+      en: Note number
+    description:
+      ja: 名称に付いていた注記番号（特定子会社などを示す）。注記の本文は含まない
+      en: Note number attached to the name (indicating a specified subsidiary, etc.). The note text is not included
   - name: address
-    title: 住所
-    description: 記載のまま。国内は市区町村まで、海外は国名や都市名のことが多い。「〃」「同上」は直前の会社の値を写している
+    title:
+      ja: 住所
+      en: Address
+    description:
+      ja: 記載のまま。国内は市区町村まで、海外は国名や都市名のことが多い。「〃」「同上」は直前の会社の値を写している
+      en: As written. Domestic entries usually go down to the municipality, and overseas entries are often country or city names. "〃" and "同上" (same as above) copy the value of the immediately preceding company
   - name: capital_text
-    title: 資本金又は出資金（記載のまま）
+    title:
+      ja: 資本金又は出資金（記載のまま）
+      en: Share capital or investment (as stated)
   - name: capital_amount
-    title: 資本金又は出資金の数値
-    description: capital_unit の単位での数値
+    title:
+      ja: 資本金又は出資金の数値
+      en: Value of share capital or investment
+    description:
+      ja: capital_unit の単位での数値
+      en: Value in the unit of capital_unit
   - name: capital_unit
-    title: 資本金又は出資金の単位
-    description: セルに書かれた単位（「千米ドル」など）。無ければ列の見出しの単位（「資本金（百万円）」の百万円）
+    title:
+      ja: 資本金又は出資金の単位
+      en: Unit of share capital or investment
+    description:
+      ja: セルに書かれた単位（「千米ドル」など）。無ければ列の見出しの単位（「資本金（百万円）」の百万円）
+      en: Unit written in the cell (such as "千米ドル" (thousand US dollars)). If none, the unit of the column heading ("百万円" (million yen) in "資本金(百万円)" (capital (million yen)))
   - name: capital_yen
-    title: 資本金又は出資金（円）
-    description: 単位が円・千円・百万円・億円のときだけ円に直した値。外貨は NULL
+    title:
+      ja: 資本金又は出資金（円）
+      en: Share capital or investment (yen)
+    description:
+      ja: 単位が円・千円・百万円・億円のときだけ円に直した値。外貨は NULL
+      en: Value converted to yen only when the unit is yen, thousand yen, million yen or hundred million yen. NULL for foreign currencies
   - name: business
-    title: 主要な事業の内容
-    description: セグメント名や事業の説明。「〃」は直前の会社の値を写している
+    title:
+      ja: 主要な事業の内容
+      en: Description of major business
+    description:
+      ja: セグメント名や事業の説明。「〃」は直前の会社の値を写している
+      en: Segment names and business descriptions. "〃" (ditto) copies the value of the preceding company
   - name: voting_rights_text
-    title: 議決権の所有割合（記載のまま）
-    description: 「100.0(30.0)」の括弧内は間接所有の内数、「[ ]」は緊密な者等の外数
+    title:
+      ja: 議決権の所有割合（記載のまま）
+      en: Voting rights ownership ratio (as stated)
+    description:
+      ja: 「100.0(30.0)」の括弧内は間接所有の内数、「[ ]」は緊密な者等の外数
+      en: In "100.0(30.0)", the figure in parentheses is the indirectly owned portion included in the total, and "[ ]" is the additional portion held by closely related parties, etc.
   - name: voting_rights_ratio
-    title: 議決権の所有割合
-    description: 0〜1 の比率。voting_rights_held_by_affiliate が true の行は、関係会社が提出会社の議決権を持つ割合（被所有割合）
+    title:
+      ja: 議決権の所有割合
+      en: Voting rights ownership ratio
+    description:
+      ja: 0〜1 の比率。voting_rights_held_by_affiliate が true の行は、関係会社が提出会社の議決権を持つ割合（被所有割合）
+      en: Ratio from 0 to 1. In rows where voting_rights_held_by_affiliate is true, the share of the filing company's voting rights held by the affiliate (ownership held by it)
   - name: voting_rights_indirect_ratio
-    title: 議決権の所有割合のうち間接所有
-    description: 0〜1 の比率。「( )」内の内数
+    title:
+      ja: 議決権の所有割合のうち間接所有
+      en: Indirectly owned portion of voting rights ownership ratio
+    description:
+      ja: 0〜1 の比率。「( )」内の内数
+      en: Ratio from 0 to 1. The portion included within, shown in '( )'
   - name: voting_rights_held_by_affiliate
-    title: 被所有割合か
-    description: 親会社・その他の関係会社の行と、値が「被所有」で始まる行は true
+    title:
+      ja: 被所有割合か
+      en: Whether it is the ratio owned by the other party
+    description:
+      ja: 親会社・その他の関係会社の行と、値が「被所有」で始まる行は true
+      en: true for parent company and other affiliated company rows, and rows whose value starts with "被所有" (owned by)
   - name: relationship
-    title: 関係内容
+    title:
+      ja: 関係内容
+      en: Nature of relationship
     description: |-
       役員の兼任・資金援助・営業上の取引など。見出しが 2 段の表は「役員の兼任等: 有 / 営業上の取引等: …」とつないでいる

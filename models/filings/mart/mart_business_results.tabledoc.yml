@@ -16,71 +16,145 @@ description:
 sources: [disclosure2]
 columns:
   - name: document_id
-    title: 書類管理番号
+    title:
+      ja: 書類管理番号
+      en: Document control number
   - name: edinet_code
-    title: 提出者EDINETコード
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: period_end
-    title: 当期会計期間（至）
+    title:
+      ja: 当期会計期間（至）
+      en: Current accounting period (to)
   - name: year_offset
-    title: 年度オフセット
-    description: 当期=0 / 前期=-1 / … / 四期前=-4
+    title:
+      ja: 年度オフセット
+      en: Fiscal year offset
+    description:
+      ja: 当期=0 / 前期=-1 / … / 四期前=-4
+      en: Current period=0 / previous period=-1 / ... / four periods before=-4
   - name: fiscal_year
-    title: 会計年度
-    description: period_end の年 + year_offset で算出した実年度
+    title:
+      ja: 会計年度
+      en: Fiscal year
+    description:
+      ja: period_end の年 + year_offset で算出した実年度
+      en: Actual fiscal year calculated as year of period_end + year_offset
   - name: net_sales
-    title: 売上高
+    title:
+      ja: 売上高
+      en: Net sales
   - name: ordinary_income
-    title: 経常利益
-    description: JP GAAP のみ。IFRS 採用企業は税引前利益(profit_before_tax)を参照
+    title:
+      ja: 経常利益
+      en: Ordinary profit
+    description:
+      ja: JP GAAP のみ。IFRS 採用企業は税引前利益(profit_before_tax)を参照
+      en: JP GAAP only. For IFRS companies, see profit before tax (profit_before_tax)
   - name: profit_before_tax
-    title: 税引前利益（IFRS）
-    description: IFRS 採用企業の税引前利益。JP GAAP 企業は NULL
+    title:
+      ja: 税引前利益（IFRS）
+      en: Profit before tax (IFRS)
+    description:
+      ja: IFRS 採用企業の税引前利益。JP GAAP 企業は NULL
+      en: Profit before tax of IFRS companies. NULL for JP GAAP companies
   - name: net_income
-    title: 当期純利益
+    title:
+      ja: 当期純利益
+      en: Net income
   - name: profit_attributable_to_owners
-    title: 親会社株主帰属当期純利益（連結）
+    title:
+      ja: 親会社株主帰属当期純利益（連結）
+      en: Net income attributable to owners of parent (consolidated)
   - name: comprehensive_income
-    title: 包括利益
+    title:
+      ja: 包括利益
+      en: Comprehensive income
   - name: net_assets
-    title: 純資産額
+    title:
+      ja: 純資産額
+      en: Net assets amount
   - name: total_assets
-    title: 総資産額
+    title:
+      ja: 総資産額
+      en: Total asset amount
   - name: capital_stock
-    title: 資本金
+    title:
+      ja: 資本金
+      en: Share capital
   - name: total_issued_shares
-    title: 発行済株式総数
+    title:
+      ja: 発行済株式総数
+      en: Total number of issued shares
   - name: net_assets_per_share
-    title: 1株当たり純資産（BPS）
-    description: IFRS 採用企業は 1 株当たり親会社所有者帰属持分。外貨建ては含まない
+    title:
+      ja: 1株当たり純資産（BPS）
+      en: Book value per share (BPS)
+    description:
+      ja: IFRS 採用企業は 1 株当たり親会社所有者帰属持分。外貨建ては含まない
+      en: Equity attributable to owners of the parent per share for IFRS companies. Foreign currency denominated amounts are not included
   - name: basic_eps
-    title: 1株当たり当期純利益（EPS）
+    title:
+      ja: 1株当たり当期純利益（EPS）
+      en: Earnings per share (EPS)
   - name: diluted_eps
-    title: 潜在株式調整後EPS
+    title:
+      ja: 潜在株式調整後EPS
+      en: Diluted EPS
   - name: equity_to_asset_ratio
-    title: 自己資本比率
-    description: 0〜1 の比率。債務超過なら負。IFRS は親会社所有者帰属持分比率
+    title:
+      ja: 自己資本比率
+      en: Equity ratio
+    description:
+      ja: 0〜1 の比率。債務超過なら負。IFRS は親会社所有者帰属持分比率
+      en: Ratio from 0 to 1. Negative if liabilities exceed assets. For IFRS, the ratio of equity attributable to owners of the parent
   - name: roe
-    title: 自己資本利益率（ROE）
+    title:
+      ja: 自己資本利益率（ROE）
+      en: Return on equity (ROE)
   - name: per
-    title: 株価収益率（PER）
+    title:
+      ja: 株価収益率（PER）
+      en: Price-earnings ratio (PER)
   - name: dividend_per_share
-    title: 1株当たり配当額
+    title:
+      ja: 1株当たり配当額
+      en: Dividend per share
   - name: interim_dividend_per_share
-    title: 1株当たり中間配当額
+    title:
+      ja: 1株当たり中間配当額
+      en: Interim dividend per share
   - name: payout_ratio
-    title: 配当性向
+    title:
+      ja: 配当性向
+      en: Payout ratio
   - name: cash_and_equivalents
-    title: 現金及び現金同等物残高
+    title:
+      ja: 現金及び現金同等物残高
+      en: Cash and cash equivalents balance
   - name: operating_cash_flow
-    title: 営業活動によるキャッシュ・フロー
+    title:
+      ja: 営業活動によるキャッシュ・フロー
+      en: Cash flows from operating activities
   - name: investing_cash_flow
-    title: 投資活動によるキャッシュ・フロー
+    title:
+      ja: 投資活動によるキャッシュ・フロー
+      en: Cash flows from investing activities
   - name: financing_cash_flow
-    title: 財務活動によるキャッシュ・フロー
+    title:
+      ja: 財務活動によるキャッシュ・フロー
+      en: Cash flows from financing activities

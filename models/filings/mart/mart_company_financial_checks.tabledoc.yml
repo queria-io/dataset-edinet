@@ -30,43 +30,85 @@ description:
 sources: [disclosure2]
 columns:
   - name: edinet_code
-    title: 提出者EDINETコード
-    description: company_financials・company_metrics と edinet_code・period_end で結合できる
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
+    description:
+      ja: company_financials・company_metrics と edinet_code・period_end で結合できる
+      en: Can be joined with company_financials and company_metrics on edinet_code and period_end
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: fiscal_year
-    title: 会計年度
+    title:
+      ja: 会計年度
+      en: Fiscal year
   - name: period_end
-    title: 当期会計期間（至）
+    title:
+      ja: 当期会計期間（至）
+      en: Current accounting period (to)
   - name: accounting_standard
-    title: 会計基準
+    title:
+      ja: 会計基準
+      en: Accounting standards
     dimension: categorical
   - name: is_consolidated
-    title: 連結の値
+    title:
+      ja: 連結の値
+      en: Consolidated value
   - name: check_name
-    title: 検算の名前
+    title:
+      ja: 検算の名前
+      en: Check name
     description: balance_sheet・gross_profit・net_income_matches_summary・revenue_jump・interest_bearing_debt
     dimension: categorical
   - name: column_name
-    title: 検算した列
-    description: company_financials の列名
+    title:
+      ja: 検算した列
+      en: Checked column
+    description:
+      ja: company_financials の列名
+      en: Column name of company_financials
     dimension: categorical
   - name: value
-    title: 値
-    description: company_financials の column_name の値
+    title:
+      ja: 値
+      en: Value
+    description:
+      ja: company_financials の column_name の値
+      en: Value of column_name in company_financials
   - name: expected_value
-    title: 比べた値
-    description: balance_sheet は負債合計 + 純資産、gross_profit は売上高 - 売上原価、net_income_matches_summary は主要な経営指標の当期純利益、revenue_jump は前の決算期の売上高、interest_bearing_debt は負債合計
+    title:
+      ja: 比べた値
+      en: Compared value
+    description:
+      ja: balance_sheet は負債合計 + 純資産、gross_profit は売上高 - 売上原価、net_income_matches_summary は主要な経営指標の当期純利益、revenue_jump は前の決算期の売上高、interest_bearing_debt は負債合計
+      en: balance_sheet is total liabilities + net assets, gross_profit is net sales - cost of sales, net_income_matches_summary is net income in the key management indicators, revenue_jump is net sales of the previous fiscal period, interest_bearing_debt is total liabilities
   - name: difference
-    title: 差
+    title:
+      ja: 差
+      en: Difference
     description: value - expected_value
   - name: relative_difference
-    title: 差の割合
-    description: difference を expected_value の絶対値で割った値
+    title:
+      ja: 差の割合
+      en: Difference ratio
+    description:
+      ja: difference を expected_value の絶対値で割った値
+      en: difference divided by the absolute value of expected_value
   - name: document_id
-    title: 書類管理番号
+    title:
+      ja: 書類管理番号
+      en: Document control number
   - name: source_url
-    title: 出典 URL
-    description: EDINET の書類の閲覧ページ
+    title:
+      ja: 出典 URL
+      en: Source URL
+    description:
+      ja: EDINET の書類の閲覧ページ
+      en: EDINET document viewing page

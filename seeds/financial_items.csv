@@ -4,8 +4,8 @@ revenue,2,jpigp_cor:RevenueIFRS,JPY,doc,IFRS
 revenue,3,jpigp_cor:NetSalesIFRS,JPY,doc,IFRS
 revenue,4,jpcrp_cor:RevenuesUSGAAPSummaryOfBusinessResults,JPY,doc,US GAAP
 revenue,5,jpcrp_cor:OperatingRevenue1SummaryOfBusinessResults,JPY,doc,Japan GAAP
-revenue,6,jpcrp_cor:GrossOperatingRevenueSummaryOfBusinessResults,JPY,doc,Japan GAAP
-revenue,7,jpcrp_cor:NetSalesSummaryOfBusinessResults,JPY,doc,Japan GAAP
+revenue,5,jpcrp_cor:GrossOperatingRevenueSummaryOfBusinessResults,JPY,doc,Japan GAAP
+revenue,5,jpcrp_cor:NetSalesSummaryOfBusinessResults,JPY,doc,Japan GAAP
 revenue,8,jpcrp_cor:OperatingRevenue2SummaryOfBusinessResults,JPY,doc,Japan GAAP
 revenue,9,jpcrp_cor:OrdinaryIncomeSummaryOfBusinessResults,JPY,doc,Japan GAAP
 revenue,10,jppfs_cor:OperatingRevenue1,JPY,doc,Japan GAAP

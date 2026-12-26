@@ -54,6 +54,8 @@ XBRL_NAMESPACES_TABLE = "edinet._source.xbrl_namespaces"
 TAXONOMY_LABELS_TABLE = "edinet._source.taxonomy_labels"
 XBRL_PROGRESS_TABLE = "edinet._source.xbrl_fetch_progress"
 AFFILIATES_TABLE = "edinet._source.affiliated_entities"
+# 保存済みの結果を作った読み取りの番号（name ごとに 1 行）
+PARSER_VERSIONS_TABLE = "edinet._source.parser_versions"
 TEXT_TABLES_TABLE = "edinet._source.text_block_tables"
 XBRL_FILES_TABLE = "edinet._source.xbrl_files"
 XBRL_ASSETS_TABLE = "edinet._source.xbrl_assets"
@@ -321,8 +323,10 @@ def ingest() -> None:
         ingest_xbrl(conn, client, xbrl_doc_ids, folder, zip_only)
         fdl_read.refresh(conn)
         ingest_taxonomy(conn)
+        # 取得済みの書類の読み直し（EDINET には取りに行かない）。メモリを多く使うので、指定したビルドだけで行う
         if os.environ.get("EDINET_REPARSE_AFFILIATES") == "1":
             reparse_affiliates(conn)
+            _set_parser_version(conn, "affiliated_entities", affiliates.PARSER_VERSION)
         if os.environ.get("EDINET_REPARSE_TEXT_TABLES") == "1" or backfill_text_tables:
             reparse_text_tables(conn)
 
@@ -349,6 +353,8 @@ DBT_BUILD: tuple[tuple[str, ...], ...] = (
         "mart_company_financials_balance_sheet_balances",
         "mart_company_financials_matches_summary",
         "mart_company_financials_matches_next_year",
+        # 有価証券報告書の公表値との照合。値が変わったら公開しない
+        "published_values_match",
     ),
     ("docs", "generate"),
 )
@@ -646,22 +652,26 @@ def reparse_affiliates(conn: duckdb.DuckDBPyConnection) -> None:
     値の表は大きいので、書類を束ごとに読む。
     """
     doc_ids = _fetched_doc_ids(conn, "xbrl_fetch_progress")["doc_id"].to_pylist()
-    found: list[tuple] = []
+    rows: list[dict] = []
+    found = 0
     for start in range(0, len(doc_ids), REPARSE_BATCH_DOCS):
         # 値の表を全件読むので 1 時間を超えることがある。束ごとにトランザクションの外で張り直す
         fdl_read.refresh(conn)
         conn.register("_docs", pa.table({"doc_id": doc_ids[start : start + REPARSE_BATCH_DOCS]}))
-        found += conn.execute(
+        batch = conn.execute(
             f"SELECT f.doc_id, f.element_id, f.context_id, f.value FROM {XBRL_FACTS_TABLE} AS f "
             "JOIN _docs USING (doc_id) WHERE f.element_id = ?",
             [AFFILIATES_ELEMENT],
         ).fetchall()
         conn.unregister("_docs")
-    rows = [
-        row
-        for doc_id, element_id, context_id, value in found
-        for row in _affiliate_rows(doc_id, [{"element_id": element_id, "context_id": context_id, "value": value}])
-    ]
+        # HTML は束ごとに読んで捨てる（全書類分を持つとメモリが足りなくなる）
+        rows += [
+            row
+            for doc_id, element_id, context_id, value in batch
+            for row in _affiliate_rows(doc_id, [{"element_id": element_id, "context_id": context_id, "value": value}])
+        ]
+        found += len(batch)
+        logger.info("  reparse %d/%d docs", min(start + REPARSE_BATCH_DOCS, len(doc_ids)), len(doc_ids))
     conn.execute("BEGIN")
     conn.execute(f"DELETE FROM {AFFILIATES_TABLE}")
     if rows:
@@ -669,7 +679,15 @@ def reparse_affiliates(conn: duckdb.DuckDBPyConnection) -> None:
         conn.execute(f"INSERT INTO {AFFILIATES_TABLE} SELECT * FROM _batch")
         conn.unregister("_batch")
     conn.execute("COMMIT")
-    logger.info("reparsed affiliated entities: %d rows from %d docs", len(rows), len(found))
+    logger.info("reparsed affiliated entities: %d rows from %d docs", len(rows), found)
+
+
+def _set_parser_version(conn: duckdb.DuckDBPyConnection, name: str, version: int) -> None:
+    conn.execute(f"CREATE TABLE IF NOT EXISTS {PARSER_VERSIONS_TABLE} (name VARCHAR, version INTEGER)")
+    conn.execute("BEGIN")
+    conn.execute(f"DELETE FROM {PARSER_VERSIONS_TABLE} WHERE name = ?", [name])
+    conn.execute(f"INSERT INTO {PARSER_VERSIONS_TABLE} VALUES (?, ?)", [name, version])
+    conn.execute("COMMIT")
 
 
 def _is_empty(conn: duckdb.DuckDBPyConnection, table: str) -> bool:

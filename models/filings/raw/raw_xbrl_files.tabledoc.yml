@@ -2,18 +2,32 @@ $schema: https://tabledoc.queria.io/schemas/table/v1.json
 description: 書類取得 API (type=1) の ZIP の原本。1 行が 1 書類で、ZIP はアセットとして sha256 で指す
 columns:
   - name: document_id
-    description: 書類管理番号
+    description:
+      ja: 書類管理番号
+      en: Document control number
   - name: sha256
-    description: ZIP の SHA-256（小文字の 16 進）。ZIP はリポジトリの assets/<sha256> にある
+    description:
+      ja: ZIP の SHA-256（小文字の 16 進）。ZIP はリポジトリの assets/<sha256> にある
+      en: SHA-256 of the ZIP (lowercase hexadecimal). The ZIP is at assets/<sha256> in the repository
     asset: true
   - name: bytes
-    description: ZIP のバイト数
+    description:
+      ja: ZIP のバイト数
+      en: Number of bytes of the ZIP
   - name: media_type
-    description: ZIP のメディアタイプ（application/zip）
+    description:
+      ja: ZIP のメディアタイプ（application/zip）
+      en: Media type of the ZIP (application/zip)
   - name: file_name
-    description: ZIP のファイル名（<document_id>.zip）
+    description:
+      ja: ZIP のファイル名（<document_id>.zip）
+      en: ZIP file name (<document_id>.zip)
   - name: source_url
-    description: 取得元の書類取得 API の URL（取得には EDINET の API キーが要る）
+    description:
+      ja: 取得元の書類取得 API の URL（取得には EDINET の API キーが要る）
+      en: URL of the source document retrieval API (retrieval requires an EDINET API key)
   - name: retrieved_at
-    description: 取得した日時
+    description:
+      ja: 取得した日時
+      en: Retrieval date and time
 hidden: true

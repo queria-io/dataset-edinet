@@ -16,74 +16,146 @@ description:
 sources: [disclosure2]
 columns:
   - name: document_id
-    title: 書類管理番号
-    description: EDINET が書類ごとに採番する番号。同じ書類の操作ごとに行が複数ある。documents と結合できる
+    title:
+      ja: 書類管理番号
+      en: Document control number
+    description:
+      ja: EDINET が書類ごとに採番する番号。同じ書類の操作ごとに行が複数ある。documents と結合できる
+      en: Number EDINET assigns to each document. There are multiple rows for each operation on the same document. Can be joined with documents
   - name: sequence_number
-    title: 連番
+    title:
+      ja: 連番
+      en: Sequence number
   - name: edinet_code
-    title: 提出者EDINETコード
+    title:
+      ja: 提出者EDINETコード
+      en: Filer EDINET code
   - name: securities_code
-    title: 提出者証券コード
+    title:
+      ja: 提出者証券コード
+      en: Filer securities code
   - name: legal_entity_number
-    title: 提出者法人番号
-    description: 13桁。houjin_bangou / gbizinfo と結合できる
+    title:
+      ja: 提出者法人番号
+      en: Filer corporate number
+    description:
+      ja: 13桁。houjin_bangou / gbizinfo と結合できる
+      en: 13 digits. Can be joined with houjin_bangou / gbizinfo
     entity: legal_entity
   - name: filer_name
-    title: 提出者名
+    title:
+      ja: 提出者名
+      en: Filer name
   - name: fund_code
-    title: ファンドコード
+    title:
+      ja: ファンドコード
+      en: Fund code
   - name: ordinance_code
-    title: 府令コード
+    title:
+      ja: 府令コード
+      en: Cabinet Office ordinance code
     dimension: categorical
   - name: form_code
-    title: 様式コード
+    title:
+      ja: 様式コード
+      en: Style code
   - name: document_type_code
-    title: 書類種別コード
+    title:
+      ja: 書類種別コード
+      en: Document type code
     dimension: categorical
   - name: document_type_name
-    title: 書類種別
-    description: 有価証券報告書、四半期報告書、大量保有報告書 等
+    title:
+      ja: 書類種別
+      en: Document type
+    description:
+      ja: 有価証券報告書、四半期報告書、大量保有報告書 等
+      en: Annual securities report, quarterly report, large shareholding report, etc.
     dimension: categorical
   - name: period_start
-    title: 期間（自）
+    title:
+      ja: 期間（自）
+      en: Period (from)
   - name: period_end
-    title: 期間（至）
+    title:
+      ja: 期間（至）
+      en: Period (to)
   - name: submitted_at
-    title: 提出日時
+    title:
+      ja: 提出日時
+      en: Submission date and time
   - name: submit_date
-    title: 提出日
+    title:
+      ja: 提出日
+      en: Submission date
   - name: document_description
-    title: 提出書類概要
+    title:
+      ja: 提出書類概要
+      en: Summary of submitted document
   - name: issuer_edinet_code
-    title: 発行会社EDINETコード
+    title:
+      ja: 発行会社EDINETコード
+      en: Issuer company EDINET code
   - name: subject_edinet_code
-    title: 対象EDINETコード
+    title:
+      ja: 対象EDINETコード
+      en: Target EDINET code
   - name: subsidiary_edinet_code
-    title: 子会社EDINETコード
+    title:
+      ja: 子会社EDINETコード
+      en: Subsidiary EDINET code
   - name: current_report_reason
-    title: 臨報提出事由
+    title:
+      ja: 臨報提出事由
+      en: Reason for filing extraordinary report
   - name: parent_document_id
-    title: 親書類管理番号
+    title:
+      ja: 親書類管理番号
+      en: Parent document management number
   - name: operated_at
-    title: 書類情報修正日時
-    description: 取下げ・書類情報の修正・不開示の操作の日時。提出の行は NULL
+    title:
+      ja: 書類情報修正日時
+      en: Document information correction date and time
+    description:
+      ja: 取下げ・書類情報の修正・不開示の操作の日時。提出の行は NULL
+      en: Date and time of the withdrawal, document information correction, or non-disclosure operation. NULL for submission rows
   - name: withdrawal_status
-    title: 取下区分
+    title:
+      ja: 取下区分
+      en: Withdrawal category
   - name: is_withdrawn
-    title: 取下げ書類か
+    title:
+      ja: 取下げ書類か
+      en: Whether it is a withdrawal document
   - name: document_info_edit_status
-    title: 書類情報修正区分
+    title:
+      ja: 書類情報修正区分
+      en: Document information correction category
   - name: disclosure_status
-    title: 開示不開示区分
+    title:
+      ja: 開示不開示区分
+      en: Disclosure classification
   - name: has_xbrl
-    title: XBRL有無
+    title:
+      ja: XBRL有無
+      en: XBRL availability
   - name: has_pdf
-    title: PDF有無
+    title:
+      ja: PDF有無
+      en: PDF availability
   - name: has_attachment_document
-    title: 代替書面・添付文書有無
+    title:
+      ja: 代替書面・添付文書有無
+      en: Presence of substitute documents or attachments
   - name: has_english_document
-    title: 英文ファイル有無
+    title:
+      ja: 英文ファイル有無
+      en: Presence of English file
   - name: has_csv
-    title: CSV有無
+    title:
+      ja: CSV有無
+      en: CSV availability
   - name: legal_status
-    title: 縦覧区分
+    title:
+      ja: 縦覧区分
+      en: Public inspection category
