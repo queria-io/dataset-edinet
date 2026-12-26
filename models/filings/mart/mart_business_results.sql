@@ -34,6 +34,8 @@ with summary as (
     where element_id like 'jpcrp\_cor:%SummaryOfBusinessResults' escape '\'
       -- 有報だけ。半期報告書の主要な経営指標は中間期の値で、年度の値と混ぜられない
       and document_type_code = '120'
+      -- 外貨で決算を作る会社は、同じ要素に外貨の値と円に換算した値を並べて書く。円の値だけを使う
+      and unit_id in ('JPY', 'JPYPerShares', 'pure', 'shares')
 ),
 
 -- 提出日時点など5期比較外（year_offset 不明）は除外

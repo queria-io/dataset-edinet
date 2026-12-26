@@ -298,6 +298,13 @@ columns:
     title:
       ja: 繰延税金資産
       en: Deferred tax assets
+  - name: deferred_assets
+    title:
+      ja: 繰延資産
+      en: Deferred assets
+    description:
+      ja: 日本基準だけにある項目。社債発行費・開発費など。無い会社は NULL
+      en: Item found only under Japanese GAAP, such as bond issuance costs and development costs. NULL for companies without it
   - name: total_liabilities
     title:
       ja: 負債合計
@@ -460,6 +467,10 @@ columns:
     title:
       ja: 現金及び現金同等物に係る換算差額
       en: Translation adjustments on cash and cash equivalents
+  - name: net_change_in_cash
+    title:
+      ja: 現金及び現金同等物の増減額
+      en: Net increase (decrease) in cash and cash equivalents
   - name: capital_expenditure
     title:
       ja: 有形固定資産の取得による支出
