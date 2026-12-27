@@ -30,9 +30,11 @@ src as (
         case
             when a.category like '親会社%' then '親会社'
             when a.category like 'その他の関係会社%' then 'その他の関係会社'
-            when a.category like '持分法適用%' or a.category like '関連会社%' then '持分法適用会社・関連会社'
+            when a.category like '持分法適用%' or a.category like '関連会社%'
+                or a.category like '共同支配%' or a.category like 'ジョイント%' then '持分法適用会社・関連会社'
             when a.category like '非連結子会社%' then '非連結子会社'
-            when a.category like '連結子会社%' then '連結子会社'
+            -- 国際会計基準の会社は連結子会社を「子会社」と書く
+            when a.category like '連結子会社%' or a.category like '子会社%' then '連結子会社'
         end as category_group
     from filled as a
 ),
