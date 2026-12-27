@@ -56,6 +56,19 @@ picked as (
     join doc_pref as p using (document_id)
     where (p.has_consolidated = 1 and r.is_consolidated)
        or (p.has_consolidated = 0 and not r.is_consolidated)
+),
+
+-- 株主総利回りは提出会社の欄にだけあり、要素名に SummaryOfBusinessResults が付かない
+shareholder_return as (
+    select
+        document_id,
+        case when context_id like 'CurrentYear%' then 0 else -cast(substr(context_id, 6, 1) as integer) end as year_offset,
+        max(numeric_value) as total_shareholder_return
+    from {{ ref('mart_financial_facts') }}
+    where element_id = 'jpcrp_cor:TotalShareholderReturn'
+      and document_type_code = '120'
+      and (context_id like 'CurrentYear%' or context_id like 'Prior_Year%')
+    group by all
 )
 
 select
@@ -140,6 +153,8 @@ select
     coalesce(
         max(case when element_id = 'jpcrp_cor:CashFlowsFromUsedInFinancingActivitiesIFRSSummaryOfBusinessResults' then numeric_value end),
         max(case when element_id = 'jpcrp_cor:NetCashProvidedByUsedInFinancingActivitiesSummaryOfBusinessResults' then numeric_value end)
-    ) as financing_cash_flow
+    ) as financing_cash_flow,
+    any_value(s.total_shareholder_return) as total_shareholder_return
 from picked
+left join shareholder_return as s using (document_id, year_offset)
 group by document_id, edinet_code, securities_code, legal_entity_number, filer_name, period_end, year_offset

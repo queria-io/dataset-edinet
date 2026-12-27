@@ -160,3 +160,10 @@ columns:
     title:
       ja: 財務活動によるキャッシュ・フロー
       en: Cash flows from financing activities
+  - name: total_shareholder_return
+    title:
+      ja: 株主総利回り
+      en: Total shareholder return
+    description:
+      ja: 5 期前の末日の株価に対する、期末の株価とその間の配当の合計の比率（1.2 なら 120%）。提出会社の欄の値で、連結か個別かによらない
+      en: Ratio of the period-end stock price plus dividends since then to the stock price at the end of the fifth preceding fiscal period (1.2 is 120%). Taken from the section on the filing company, regardless of whether the row is consolidated
