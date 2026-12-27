@@ -229,7 +229,7 @@ ASOF LEFT JOIN history AS h
 - 配当性向は 1 株当たり配当額 / 1 株当たり当期純利益です。配当は提出会社（個別）の値、1 株当たり当期純利益は連結の会社は連結の値なので、会社が有報に載せる配当性向（個別）とは違うことがあります
 - 業種内の順位は、証券コードのある会社の中で業種・会計年度ごとに数えます。業種と上場区分は EDINETコードリストの今の値です
 - 株価は EDINET に無いので、`company_metrics` の `stock_price` は、会社が有報の「主要な経営指標等の推移」に書いた期末の PER（`company_financials` の `reported_per`）に 1 株当たり当期純利益を掛けて求めています。`pbr`・`market_cap`・`dividend_yield` はこの株価から計算した、決算期末の時点の値です。PER は丸めて書かれているので、株価と時価総額は概算です
-- 時価総額の株数は自己資本 / 1 株当たり純資産で、自己株式を含みません。株価を使う指標は、赤字の決算期（PER が書かれない）、PER の桁の誤りと見られる行、株数や配当の単位がそろわない行では NULL です。条件は `company_metrics` の列の説明にあります
+- 時価総額の株数は自己資本 / 1 株当たり純資産で、自己株式を含みません。赤字などで PER が書かれていない決算期の株価は、前の決算期の株価と株主総利回りから求めています。株価を使う指標は、株価を求められない決算期、PER の桁の誤りと見られる行、株数や配当の単位がそろわない行では NULL です。条件は `company_metrics` の列の説明にあります
 - `industry_benchmarks` は、`company_metrics` の指標を業種・会計年度ごとに集計した四分位数です。会社の値と同じ業種・会計年度の行を並べると、業種の中での位置がわかります
 - `company_segments`・`company_sga_expenses`・`company_major_shareholders`・`company_cross_shareholdings`・`company_text_blocks` は、`company_financials` と同じ書類（決算期ごとに最後に提出した有報）から作っています。`edinet_code` と `period_end` で `company_financials` と結合できます
 - `company_segments` には、報告セグメントの行のほかに、報告セグメントの合計・その他・調整額・合計の行があります。報告セグメントだけを足すときは `segment_type = 'segment'` で絞ってください。セグメント利益は会社によって営業利益・経常利益など段階が違うので、`segment_profit_basis` を見て比べてください
