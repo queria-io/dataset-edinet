@@ -181,3 +181,19 @@ def test_category_heading_with_company_count():
     ]
     assert category_of("連結子会社：8社") == "連結子会社"
     assert category_of("その他17社") is None
+
+
+def test_category_row_sharing_cells_with_next_company():
+    html = "<table>" + HEAD + """
+    <tr><td>(連結子会社)</td><td rowspan="2">札幌市</td><td rowspan="2">20</td><td rowspan="2">運送</td><td rowspan="2">100.0</td><td rowspan="2">商品の運送</td></tr>
+    <tr><td>㈱K</td></tr></table>"""
+    rows = parse_affiliated_entities(html)
+    assert _names(html) == [("連結子会社", "㈱K")]
+    assert rows[0]["address"] == "札幌市"
+    assert rows[0]["capital"] == "20"
+
+
+def test_note_only_line_joins_previous_company():
+    html = "<p>（連結子会社）</p><table>" + HEAD + """
+    <tr><td><p>㈱N</p><p></p><p>（注）３（注）４</p></td><td>東京都</td><td>10</td><td>事業</td><td>100</td><td><p>製品の販売</p><p></p><p>役員の兼任</p></td></tr></table>"""
+    assert _names(html) == [("連結子会社", "㈱N （注）３（注）４")]
