@@ -14,27 +14,50 @@ description:
     Source: Financial Services Agency EDINET (Document List API, Document Acquisition API, EDINET Code List, Fund Code List). Processed by Queria. The timeliness, accuracy, and completeness of the provided information are not guaranteed.
 image: cover.png
 topics:
-  - EDINET
-  - 有価証券報告書
-  - 開示
-  - 企業
-  - 法人番号
-  - 企業マスタ
-  - 投資信託
-  - 財務
-  - 財務諸表
-  - XBRL
-  - 決算
-  - 人的資本
-  - 従業員
-  - 平均年収
-  - 女性活躍
-  - 関係会社
-  - 子会社
-  - 親会社
-  - 本店所在地
-  - 電話番号
-  - 研究開発費
+  ja:
+    - EDINET
+    - 有価証券報告書
+    - 開示
+    - 企業
+    - 法人番号
+    - 企業マスタ
+    - 投資信託
+    - 財務
+    - 財務諸表
+    - XBRL
+    - 決算
+    - 人的資本
+    - 従業員
+    - 平均年収
+    - 女性活躍
+    - 関係会社
+    - 子会社
+    - 親会社
+    - 本店所在地
+    - 電話番号
+    - 研究開発費
+  en:
+    - EDINET
+    - annual securities reports
+    - disclosure
+    - companies
+    - corporate number
+    - company master
+    - investment trusts
+    - corporate finance
+    - financial statements
+    - XBRL
+    - settled accounts
+    - human capital
+    - employees
+    - average annual income
+    - women's participation
+    - affiliated companies
+    - subsidiaries
+    - parent companies
+    - head office location
+    - phone numbers
+    - "R&D expenditure"
 language: ja
 licenses:
   - JP-FSA-EDINET
