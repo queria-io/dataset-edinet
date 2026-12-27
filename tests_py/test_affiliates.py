@@ -69,6 +69,11 @@ def test_category_of():
     assert category_of("（連結子会社）") == "連結子会社"
     assert category_of("(1）連結子会社") == "連結子会社"
     assert category_of("(3) その他の関係会社") == "その他の関係会社"
+    assert category_of("（２）子会社") == "子会社"
+    assert category_of("３. 関連会社等") == "関連会社等"
+    assert category_of("(関連会社および共同支配企業)") == "関連会社および共同支配企業"
+    assert category_of("（2）連結子会社及び持分法適用関連会社") == "連結子会社及び持分法適用関連会社"
+    assert category_of("子会社の事業内容") is None
     assert category_of("㈱エー") is None
 
 
@@ -181,3 +186,24 @@ def test_category_heading_with_company_count():
     ]
     assert category_of("連結子会社：8社") == "連結子会社"
     assert category_of("その他17社") is None
+
+
+def test_category_row_sharing_cells_with_next_company():
+    html = "<table>" + HEAD + """
+    <tr><td>(連結子会社)</td><td rowspan="2">札幌市</td><td rowspan="2">20</td><td rowspan="2">運送</td><td rowspan="2">100.0</td><td rowspan="2">商品の運送</td></tr>
+    <tr><td>㈱K</td></tr></table>"""
+    rows = parse_affiliated_entities(html)
+    assert _names(html) == [("連結子会社", "㈱K")]
+    assert rows[0]["address"] == "札幌市"
+    assert rows[0]["capital"] == "20"
+
+
+def test_note_only_line_joins_previous_company():
+    html = "<p>（連結子会社）</p><table>" + HEAD + """
+    <tr><td><p>㈱N</p><p></p><p>（注）３（注）４</p></td><td>東京都</td><td>10</td><td>事業</td><td>100</td><td><p>製品の販売</p><p></p><p>役員の兼任</p></td></tr></table>"""
+    assert _names(html) == [("連結子会社", "㈱N （注）３（注）４")]
+
+
+def test_plain_subsidiary_heading_after_parent_heading():
+    html = "<p>（１）親会社</p><p>該当ありません。</p><p>（２）子会社</p><table>" + HEAD + ROW.format("㈱D", "大阪市", "3,846", "100.0", "－") + "</table>"
+    assert _names(html) == [("子会社", "㈱D")]

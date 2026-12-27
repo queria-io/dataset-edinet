@@ -25,10 +25,13 @@ _COLUMNS = (
     ("relationship", ("関係内容",)),
 )
 
-_CATEGORY_NAMES = (
-    r"(?:その他の関係会社|親会社|連結子会社|非連結子会社|持分法適用[^\s（(）)、。は0-9０-９:：]*|関連会社)"
-    r"(?:の(?:子会社|関係会社|関連会社))?"
+# 「子会社」「関連会社等」「関連会社および共同支配企業」（国際会計基準の会社の書き方）も区分として読む
+_CATEGORY_BASE = (
+    r"(?:その他の関係会社|親会社|連結子会社|非連結子会社|持分法適用[^\s（(）)、。は0-9０-９:：]*|関連会社"
+    r"|子会社|共同支配(?:企業|事業)|ジョイント・?ベンチャー)"
+    r"(?:の(?:子会社|関係会社|関連会社))?等?"
 )
+_CATEGORY_NAMES = rf"{_CATEGORY_BASE}(?:(?:及び|および|並びに|・|、){_CATEGORY_BASE})*"
 # 区分の後ろに付く会社の数（「(3) その他の関係会社　１社」「連結子会社：8社」）
 _COUNT = r"(?:[:：]?[（(]?[0-9０-９]+社[)）]?)?"
 _NUMBERING = r"(?:[（(]?[0-9０-９]+\s*[)）.．]|[①-⑳]|[ア-ン]\s*[.．])?"
@@ -39,6 +42,8 @@ _CATEGORY_SENTENCE = re.compile(rf"^{_NUMBERING}({_CATEGORY_NAMES})は[、,]")
 _CATEGORY_PREFIX = re.compile(rf"^[（(]({_CATEGORY_NAMES})[)）]\s*")
 # 会社名ではない行（「その他17社」「計」）
 _NOT_COMPANY = re.compile(r"^(その他\s*[0-9０-９]*\s*社?|[0-9０-９]+\s*社|計|合計|小計)$")
+# 名称が注記の番号だけ（「(注)２、５」「（注）３（注）４」「※１」）
+_NOTE_ONLY = re.compile(r"^((（注[）)]|\(注\)|※)[0-9０-９,、，・.．\s]*)+$")
 # 分けた結果がこれだけなら、折り返しや注記を分けてしまったとみなす
 _FRAGMENT = re.compile(
     r"^((（注[）)]|\(注\)|※)[0-9０-９,、，・.．\s]*|株式会社|有限会社|有限公司|"
@@ -49,7 +54,7 @@ _FRAGMENT = re.compile(
 _SUMMARY_WORDS = ("売上高", "経常利益", "純資産額", "営業収益")
 
 # 読み方を直したら 1 つ上げる。EDINET_REPARSE_AFFILIATES=1 のビルドが、読み直した結果の番号として記録する
-PARSER_VERSION = 2
+PARSER_VERSION = 3
 
 FIELDS = (
     "row_seq",
@@ -203,6 +208,14 @@ def parse_affiliated_entities(html: str) -> list[dict[str, object]]:
                     category = m.group(1)
                     cells = cells.copy()
                     cells[name_col] = name[m.end():]
+                    # 区分だけの行で、ほかの列に次の会社と同じ値が写っている
+                    if not cells[name_col].strip():
+                        continue
+                # 注記の番号だけの行は、前の会社の名称の続き
+                if _NOTE_ONLY.match(_squash(cells[name_col])):
+                    if rows:
+                        rows[-1]["name"] = f"{rows[-1]['name']} {cells[name_col].strip()}"
+                    continue
                 if _NOT_COMPANY.match(_squash(cells[name_col])):
                     continue
                 rec = {col: _value(cells, cs, texts) for col, cs in cols.items()}
