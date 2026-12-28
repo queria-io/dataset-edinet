@@ -42,6 +42,8 @@ _CATEGORY_SENTENCE = re.compile(rf"^{_NUMBERING}({_CATEGORY_NAMES})は[、,]")
 _CATEGORY_PREFIX = re.compile(rf"^[（(]({_CATEGORY_NAMES})[)）]\s*")
 # 会社名ではない行（「その他17社」「計」）
 _NOT_COMPANY = re.compile(r"^(その他\s*[0-9０-９]*\s*社?|[0-9０-９]+\s*社|計|合計|小計)$")
+# 値が無いことを表す記号だけのセル（空を含む）
+_EMPTY_MARK = re.compile(r"^[－ー―—\-]*$")
 # 名称が注記の番号だけ（「(注)２、５」「（注）３（注）４」「※１」）
 _NOTE_ONLY = re.compile(r"^((（注[）)]|\(注\)|※)[0-9０-９,、，・.．\s]*)+$")
 # 分けた結果がこれだけなら、折り返しや注記を分けてしまったとみなす
@@ -54,7 +56,7 @@ _FRAGMENT = re.compile(
 _SUMMARY_WORDS = ("売上高", "経常利益", "純資産額", "営業収益")
 
 # 読み方を直したら 1 つ上げる。EDINET_REPARSE_AFFILIATES=1 のビルドが、読み直した結果の番号として記録する
-PARSER_VERSION = 3
+PARSER_VERSION = 4
 
 FIELDS = (
     "row_seq",
@@ -122,6 +124,16 @@ def _header(table: Table) -> tuple[int, dict[int, list[int]], dict[int, str], st
             cols.setdefault(col, []).append(c)
     category = category_of(_squash(name_text).removeprefix("名称"))
     return end + 1, cols, texts, category
+
+
+def _is_note_sentence(name: str, others: list[str]) -> bool:
+    """表の中に書かれた注記の行か（「上記のほか、連結子会社５社があります。」、全列にわたる「（注）１．…」）。
+
+    名称が文で、住所・資本金・事業に値が無いか、名称と同じ文字（colspan）のとき。
+    名称に注記の文が続くだけの会社は、住所などに値があるので残る。
+    """
+    n = _squash(name)
+    return "。" in n and all(_EMPTY_MARK.match(o) or o == n for o in map(_squash, others))
 
 
 def _value(cells: list[str], cols: list[int], texts: dict[int, str]) -> str | None:
@@ -217,6 +229,8 @@ def parse_affiliated_entities(html: str) -> list[dict[str, object]]:
                         rows[-1]["name"] = f"{rows[-1]['name']} {cells[name_col].strip()}"
                     continue
                 if _NOT_COMPANY.match(_squash(cells[name_col])):
+                    continue
+                if _is_note_sentence(cells[name_col], [cells[c] for c in others]):
                     continue
                 rec = {col: _value(cells, cs, texts) for col, cs in cols.items()}
                 if pending_unit and rec.get("capital"):
