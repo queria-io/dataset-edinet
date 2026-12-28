@@ -225,3 +225,9 @@ def test_company_name_followed_by_note_sentence_is_kept():
         ("連結子会社", "㈱A（注）当社は㈱Aを吸収合併しております。"),
         ("連結子会社", "㈱B(匿名組合を含む。)のほか、１匿名組合"),
     ]
+
+
+def test_company_without_address_is_kept():
+    html = "<p>（連結子会社）</p><table>" + HEAD
+    html += "<tr><td>㈱C</td><td>－</td><td>－</td><td>－</td><td>100</td><td>－</td></tr></table>"
+    assert _names(html) == [("連結子会社", "㈱C")]
