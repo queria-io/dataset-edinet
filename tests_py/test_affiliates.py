@@ -207,3 +207,27 @@ def test_note_only_line_joins_previous_company():
 def test_plain_subsidiary_heading_after_parent_heading():
     html = "<p>（１）親会社</p><p>該当ありません。</p><p>（２）子会社</p><table>" + HEAD + ROW.format("㈱D", "大阪市", "3,846", "100.0", "－") + "</table>"
     assert _names(html) == [("子会社", "㈱D")]
+
+
+def test_note_rows_in_table_are_not_companies():
+    note = "（注）１．「主要な事業の内容」欄には、セグメントの名称を記載しております。"
+    html = "<p>（連結子会社）</p><table>" + HEAD + ROW.format("㈱A", "東京都", "10", "100", "－")
+    html += CAT.format("上記のほか、連結子会社５社があります。", "")
+    html += "<tr><td>上記のほか、関連会社１社があります。</td><td>－</td><td>－</td><td>－</td><td>－</td><td>－</td></tr>"
+    html += f'<tr><td colspan="6">{note}</td></tr></table>'
+    assert _names(html) == [("連結子会社", "㈱A")]
+
+
+def test_company_name_followed_by_note_sentence_is_kept():
+    html = "<p>（連結子会社）</p><table>" + HEAD + ROW.format("㈱A（注）当社は㈱Aを吸収合併しております。", "大阪府", "10,000千円", "100", "－")
+    html += "<tr><td>㈱B(匿名組合を含む。)のほか、１匿名組合</td><td>―</td><td>―</td><td>投資事業</td><td>－</td><td>－</td></tr></table>"
+    assert _names(html) == [
+        ("連結子会社", "㈱A（注）当社は㈱Aを吸収合併しております。"),
+        ("連結子会社", "㈱B(匿名組合を含む。)のほか、１匿名組合"),
+    ]
+
+
+def test_company_without_address_is_kept():
+    html = "<p>（連結子会社）</p><table>" + HEAD
+    html += "<tr><td>㈱C</td><td>－</td><td>－</td><td>－</td><td>100</td><td>－</td></tr></table>"
+    assert _names(html) == [("連結子会社", "㈱C")]
