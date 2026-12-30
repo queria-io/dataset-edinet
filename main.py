@@ -275,6 +275,7 @@ def main() -> None:
                 os.environ.get("EDINET_RESTORE_AFTER", ""),
             )
         run_dbt(ZIP_BUILD, target)
+        link_assets(folder)
         return
     chosen = steps(sys.argv[1:])
     if "ingest" in chosen:
@@ -290,6 +291,7 @@ def main() -> None:
         if "ingest" not in chosen:
             refresh_taxonomy()
         run_dbt(DBT_BUILD, target)
+    link_assets(xbrl_dir())
 
 
 def refresh_taxonomy() -> None:
@@ -534,7 +536,8 @@ def upload_zip(store, path: Path, digest: str) -> None:
             time.sleep(2 ** attempt)
     if path.is_symlink() or hashlib.sha256(path.read_bytes()).hexdigest() != digest:
         raise RuntimeError(f"ZIP changed during upload: {path.name}")
-    path.unlink()
+    # fdl commit がアセットの大きさと種類を読むので、公開が終わるまで手元に残す。次の取り込みが
+    # drop_pushed_zips で消す
 
 
 def keep_zip(folder: Path | None, doc_id: str, raw: bytes | None, now: datetime, *, store=None) -> list[dict]:
@@ -716,6 +719,23 @@ def xbrl_dir() -> Path | None:
     folder = Path(value)
     folder.mkdir(parents=True, exist_ok=True)
     return folder
+
+
+def link_assets(folder: Path | None) -> None:
+    """FDL_ASSETS に、手元の ZIP へのリンクを <SHA-256>.zip の名前で置く。fdl はこの名前でアセットを探す。"""
+    target = os.environ.get("FDL_ASSETS")
+    if folder is None or not target:
+        return
+    links = Path(target)
+    links.mkdir(parents=True, exist_ok=True)
+    for old in links.glob("*.zip"):
+        if old.is_symlink():
+            old.unlink()
+    for path in folder.glob("*.zip"):
+        link = links / f"{hashlib.sha256(path.read_bytes()).hexdigest()}.zip"
+        # 同じ内容の ZIP が 2 つあれば、どちらを指しても同じ
+        if not link.is_symlink():
+            link.symlink_to(path.resolve())
 
 
 def ingest_xbrl(

@@ -1,4 +1,4 @@
-{# tabledoc は実テーブルの列だけをアセットとして登録する。 #}
+{# fdl は実テーブルの列だけをアセットとして登録する。 #}
 {{ config(materialized='table') }}
 
 select

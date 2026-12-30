@@ -1,0 +1,185 @@
+$schema: https://fdl.queria.io/schemas/table/v1.json
+table: filings.business_results
+title:
+  ja: EDINET 主要経営指標（正規化）
+  en: EDINET key management indicators (normalized)
+description:
+  ja: '有価証券報告書の「主要な経営指標等の推移」を、会計基準にかかわらず同じ列に統一したテーブルです。1 行が 1 書類・1 会計年度で、1 書類あたり最大
+    5 会計年度分あります。
+
+
+    - 連結の値があれば連結、無ければ個別の値です
+
+    - IFRS を採用する企業の値（RevenueIFRS など）は、JP GAAP の列に統合しています
+
+    - 外貨で決算を作る企業の値は、有報に並べて書かれた円換算の値です。円の値が無い項目は NULL です'
+  en: 'The "Selected Financial Data" (trends of key management indicators) in annual
+    securities reports, standardized into the same columns regardless of accounting
+    standard. Each row is one fiscal year of one document, with up to five fiscal
+    years per document.
+
+
+    - Consolidated values are used when available, and non-consolidated values otherwise.
+
+    - Values of companies that adopt IFRS (such as RevenueIFRS) are merged into the
+    Japanese GAAP columns.
+
+    - For companies that report in a foreign currency, values are the yen translations
+    printed alongside. Items with no yen value are NULL.'
+sources:
+- disclosure2
+columns:
+- name: document_id
+  title:
+    ja: 書類管理番号
+    en: Document control number
+- name: edinet_code
+  title:
+    ja: 提出者EDINETコード
+    en: Filer EDINET code
+- name: securities_code
+  title:
+    ja: 提出者証券コード
+    en: Filer securities code
+- name: legal_entity_number
+  title:
+    ja: 提出者法人番号
+    en: Filer corporate number
+  entity: jp.legal_entity
+- name: filer_name
+  title:
+    ja: 提出者名
+    en: Filer name
+- name: period_end
+  title:
+    ja: 当期会計期間（至）
+    en: Current accounting period (to)
+- name: year_offset
+  title:
+    ja: 年度オフセット
+    en: Fiscal year offset
+  description:
+    ja: 当期=0 / 前期=-1 / … / 四期前=-4
+    en: Current period=0 / previous period=-1 / ... / four periods before=-4
+- name: fiscal_year
+  title:
+    ja: 会計年度
+    en: Fiscal year
+  description:
+    ja: period_end の年 + year_offset で算出した実年度
+    en: Actual fiscal year calculated as year of period_end + year_offset
+- name: net_sales
+  title:
+    ja: 売上高
+    en: Net sales
+- name: ordinary_income
+  title:
+    ja: 経常利益
+    en: Ordinary profit
+  description:
+    ja: JP GAAP のみ。IFRS 採用企業は税引前利益(profit_before_tax)を参照
+    en: JP GAAP only. For IFRS companies, see profit before tax (profit_before_tax)
+- name: profit_before_tax
+  title:
+    ja: 税引前利益（IFRS）
+    en: Profit before tax (IFRS)
+  description:
+    ja: IFRS 採用企業の税引前利益。JP GAAP 企業は NULL
+    en: Profit before tax of IFRS companies. NULL for JP GAAP companies
+- name: net_income
+  title:
+    ja: 当期純利益
+    en: Net income
+- name: profit_attributable_to_owners
+  title:
+    ja: 親会社株主帰属当期純利益（連結）
+    en: Net income attributable to owners of parent (consolidated)
+- name: comprehensive_income
+  title:
+    ja: 包括利益
+    en: Comprehensive income
+- name: net_assets
+  title:
+    ja: 純資産額
+    en: Net assets amount
+- name: total_assets
+  title:
+    ja: 総資産額
+    en: Total asset amount
+- name: capital_stock
+  title:
+    ja: 資本金
+    en: Share capital
+- name: total_issued_shares
+  title:
+    ja: 発行済株式総数
+    en: Total number of issued shares
+- name: net_assets_per_share
+  title:
+    ja: 1株当たり純資産（BPS）
+    en: Book value per share (BPS)
+  description:
+    ja: IFRS 採用企業は 1 株当たり親会社所有者帰属持分。外貨建ては含まない
+    en: Equity attributable to owners of the parent per share for IFRS companies.
+      Foreign currency denominated amounts are not included
+- name: basic_eps
+  title:
+    ja: 1株当たり当期純利益（EPS）
+    en: Earnings per share (EPS)
+- name: diluted_eps
+  title:
+    ja: 潜在株式調整後EPS
+    en: Diluted EPS
+- name: equity_to_asset_ratio
+  title:
+    ja: 自己資本比率
+    en: Equity ratio
+  description:
+    ja: 0〜1 の比率。債務超過なら負。IFRS は親会社所有者帰属持分比率
+    en: Ratio from 0 to 1. Negative if liabilities exceed assets. For IFRS, the ratio
+      of equity attributable to owners of the parent
+- name: roe
+  title:
+    ja: 自己資本利益率（ROE）
+    en: Return on equity (ROE)
+- name: per
+  title:
+    ja: 株価収益率（PER）
+    en: Price-earnings ratio (PER)
+- name: dividend_per_share
+  title:
+    ja: 1株当たり配当額
+    en: Dividend per share
+- name: interim_dividend_per_share
+  title:
+    ja: 1株当たり中間配当額
+    en: Interim dividend per share
+- name: payout_ratio
+  title:
+    ja: 配当性向
+    en: Payout ratio
+- name: cash_and_equivalents
+  title:
+    ja: 現金及び現金同等物残高
+    en: Cash and cash equivalents balance
+- name: operating_cash_flow
+  title:
+    ja: 営業活動によるキャッシュ・フロー
+    en: Cash flows from operating activities
+- name: investing_cash_flow
+  title:
+    ja: 投資活動によるキャッシュ・フロー
+    en: Cash flows from investing activities
+- name: financing_cash_flow
+  title:
+    ja: 財務活動によるキャッシュ・フロー
+    en: Cash flows from financing activities
+- name: total_shareholder_return
+  title:
+    ja: 株主総利回り
+    en: Total shareholder return
+  description:
+    ja: 5 期前の末日の株価に対する、期末の株価とその間の配当の合計の比率（1.2 なら 120%）。提出会社の欄の値で、連結か個別かによらない
+    en: Ratio of the period-end stock price plus dividends since then to the stock
+      price at the end of the fifth preceding fiscal period (1.2 is 120%). Taken from
+      the section on the filing company, regardless of whether the row is consolidated

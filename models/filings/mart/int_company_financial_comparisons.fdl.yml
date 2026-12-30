@@ -1,0 +1,4 @@
+$schema: https://fdl.queria.io/schemas/table/v1.json
+table: filings.int_company_financial_comparisons
+description: company_financials の値と、それと合うはずの値を 1 決算期 × 1 検算 × 1 列に 1 行で並べた中間の表。company_financial_checks と company_financial_check_summary がここから作られる。
+hidden: true

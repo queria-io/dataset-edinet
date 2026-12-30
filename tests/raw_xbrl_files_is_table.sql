@@ -1,4 +1,4 @@
--- tabledoc はビューの asset 列を FDL に登録しない。
+-- fdl はビューを公開しない。
 {% set files = ref('raw_xbrl_files') %}
 select 'raw_xbrl_files must be a base table' as error_message
 where not exists (
