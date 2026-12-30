@@ -150,3 +150,14 @@ def test_r2_readback_after_failed_transfer(pending_zip, monkeypatch):
     assert not path.exists()
 
 
+def test_link_assets_names_zips_by_digest(tmp_path, monkeypatch):
+    folder, links = tmp_path / "zips", tmp_path / "assets"
+    folder.mkdir()
+    (folder / "S1.zip").write_bytes(ORIGINAL)
+    (folder / "S2.zip").write_bytes(ORIGINAL)
+    links.mkdir()
+    (links / "old.zip").symlink_to(folder / "gone.zip")
+    monkeypatch.setenv("FDL_ASSETS", str(links))
+    main.link_assets(folder)
+    assert [p.name for p in links.iterdir()] == [hashlib.sha256(ORIGINAL).hexdigest() + ".zip"]
+    assert next(links.iterdir()).read_bytes() == ORIGINAL

@@ -42,7 +42,7 @@ def test_verify_before_parse_and_progress(build, tmp_path, monkeypatch):
         key = "assets/" + hashlib.sha256(raw).hexdigest()
         store.get.assert_called_once_with(key)
         assert (tmp_path / "remote" / key).read_bytes() == raw
-        assert not (tmp_path / "S1.zip").exists()
+        assert (tmp_path / "S1.zip").read_bytes() == raw
         assert not conn.execute(f"SELECT * FROM {main.XBRL_PROGRESS_TABLE}").fetchall()
         return parse(doc_id, raw, now)
 
@@ -83,7 +83,7 @@ def test_retry_existing_zip_without_overwrite(build, tmp_path):
     assert store.put_file.call_count == store.get.call_count == 2
     for call in store.put_file.call_args_list:
         assert call.args[0] == key and call.kwargs["if_none_match"] == "*"
-    assert not (tmp_path / "S1.zip").exists()
+    assert (tmp_path / "S1.zip").read_bytes() == raw
     assert (tmp_path / "remote" / key).read_bytes() == raw
 
 
@@ -106,7 +106,7 @@ def test_restore_checks_existing_object(build, tmp_path):
     store.put(key, ORIGINAL)
     main.restore_zips(conn, client, tmp_path, 1)
     client.download.assert_called_once_with("S1")
-    assert not (tmp_path / "S1.zip").exists()
+    assert (tmp_path / "S1.zip").read_bytes() == ORIGINAL
 
 
 @pytest.fixture

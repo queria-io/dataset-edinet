@@ -1,4 +1,4 @@
--- セグメント・販管費の内訳・大株主・政策保有株式・設備・主要な顧客の表が、tabledoc の primary_key で 1 行に決まることを検証する。
+-- セグメント・販管費の内訳・大株主・政策保有株式・設備・主要な顧客の表が、説明ファイルの primary_key で 1 行に決まることを検証する。
 -- 結果が 0 行ならテスト成功。大株主の持株比率が 0〜1 に収まることも見る
 select 'company_segments' as model, edinet_code, period_end, segment_member as item_key
 from {{ ref('mart_company_segments') }}

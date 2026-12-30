@@ -20,6 +20,7 @@ dist/
 
 # fdl のアセットとして上げる XBRL の ZIP (scripts/build.sh)
 .xbrl/
+data/assets/
 
 # 共通のスクリプト (git clone https://github.com/queria-io/dataset-shared.git shared)
 shared/
