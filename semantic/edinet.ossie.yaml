@@ -1,0 +1,35 @@
+version: 0.3.0.dev0
+name: edinet
+datasets:
+- name: filings__company_financials
+  source:
+    kind: table
+    identifier:
+    - filings
+    - company_financials
+  fields:
+  - name: src_revenue
+    expression:
+      sql: '"revenue"'
+  - name: period_end
+    expression:
+      sql: '"period_end"'
+    dimension:
+      is_time: true
+  - name: edinet_code
+    expression:
+      sql: '"edinet_code"'
+  - name: filer_name
+    expression:
+      sql: '"filer_name"'
+  metrics:
+  - name: revenue
+    expression:
+      sql: sum(src_revenue)
+    display_name: 売上高
+    ai_context:
+      synonyms:
+      - 売上
+      - 売上収益
+      - 営業収益
+      - sales

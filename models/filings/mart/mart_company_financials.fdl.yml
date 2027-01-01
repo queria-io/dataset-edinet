@@ -717,10 +717,6 @@ columns:
   description:
     ja: EDINET の書類の閲覧ページ
     en: EDINET document viewing page
-metrics:
-- name: revenue
-  agg: sum
-  expr: revenue
 annotations:
   queria:
     metrics:
