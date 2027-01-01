@@ -78,3 +78,8 @@ models:
           - "CREATE SCHEMA IF NOT EXISTS edinet.filings"
           - "CALL edinet.set_option('parquet_row_group_size', 2048, schema => 'filings')"
           - "CALL edinet.set_option('parquet_compression', 'zstd', schema => 'filings')"
+        # 本文の HTML は 1 行が大きく、最初から作り直すとき 4 スレッドでは memory_limit（profiles.yml）に収まらない。
+        # モデルの SQL に書くと SQL のハッシュが変わり、表が最初から作り直しになるので、ここに書く
+        mart_company_text_blocks:
+          +pre-hook: "SET threads = 2"
+          +post-hook: "RESET threads"
