@@ -23,6 +23,9 @@ edinet:
       plugins:
         - module: fdl_read
       settings:
+        # 既定は搭載メモリの 80%。GitHub のランナー（16GB）では、dbt などほかのプロセスと合わせて
+        # 足りなくなり、int_company_financials_by_document を作る途中でランナーごと止まる
+        memory_limit: 8GB
         http_timeout: 300
         http_retries: 5
       extensions:
