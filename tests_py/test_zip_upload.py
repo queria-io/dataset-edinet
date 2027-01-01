@@ -1,4 +1,4 @@
-"""公開ビルドの ZIP 転送を実際の FDL ローカルストアで検証する。"""
+"""公開ビルドの ZIP 転送をローカルのファイルで検証する。"""
 
 import hashlib
 import json
@@ -8,18 +8,37 @@ from unittest.mock import Mock
 
 import duckdb
 import pytest
-from fdl.stores import open_store
+from botocore.exceptions import ClientError
+from edinet.zip_store import ZipStore
 
 import main
 from tests_py.test_ingest_xbrl import FakeClient
 from tests_py.test_zip_restore import FETCHED, ORIGINAL, SHA
 
 
+class LocalBucket:
+    def __init__(self, root):
+        self.root = root
+
+    def put_object(self, *, Bucket, Key, Body, ContentType, IfNoneMatch):
+        assert IfNoneMatch == "*" and ContentType == "application/zip"
+        target = self.root / Key
+        target.parent.mkdir(parents=True, exist_ok=True)
+        try:
+            with target.open("xb") as stream:
+                shutil.copyfileobj(Body, stream)
+        except FileExistsError:
+            raise ClientError({"ResponseMetadata": {"HTTPStatusCode": 412}}, "PutObject")
+
+    def get_object(self, *, Bucket, Key):
+        return {"Body": (self.root / Key).open("rb")}
+
+
 @pytest.fixture
 def build(tmp_path, monkeypatch):
     remote = tmp_path / "remote"
     remote.mkdir()
-    store = Mock(wraps=open_store(str(remote)), token="test")
+    store = Mock(wraps=ZipStore(lambda: (LocalBucket(remote), "test", "")))
     monkeypatch.setenv("EDINET_UPLOAD_ZIPS", "1")
     monkeypatch.setenv("FDL_REMOTE", "https://example.invalid/edinet/")
     monkeypatch.setenv("FDL_WORKING", "work.sqlite")
@@ -95,7 +114,8 @@ def test_restore_checks_existing_object(build, tmp_path):
         VALUES ('S1', '0', '0', '1', '1')""")
     conn.execute(f"INSERT INTO {main.XBRL_FILES_TABLE} VALUES ('S1', ?, ?, ?)", [SHA, len(ORIGINAL), FETCHED])
     key = f"assets/{SHA}"
-    store.put(key, b"wrong")
+    (tmp_path / "remote/assets").mkdir()
+    (tmp_path / "remote" / key).write_bytes(b"wrong")
     client = Mock()
     client.download.return_value = ORIGINAL
     with pytest.raises(RuntimeError, match="ZIP upload not verified"):
@@ -103,7 +123,7 @@ def test_restore_checks_existing_object(build, tmp_path):
     assert (tmp_path / "S1.zip").read_bytes() == ORIGINAL
     assert (tmp_path / "remote" / key).read_bytes() == b"wrong"
     assert not conn.execute(f"SELECT * FROM {main.XBRL_ASSETS_TABLE}").fetchall()
-    store.put(key, ORIGINAL)
+    (tmp_path / "remote" / key).write_bytes(ORIGINAL)
     main.restore_zips(conn, client, tmp_path, 1)
     client.download.assert_called_once_with("S1")
     assert (tmp_path / "S1.zip").read_bytes() == ORIGINAL
@@ -210,3 +230,25 @@ def test_reject_corrupt_zip(recovery_dir, tmp_path):
     with pytest.raises(ValueError, match="digest mismatch"):
         main.recovery.unpack(data, recovery_dir / "2")
     assert not (recovery_dir / "2").exists()
+
+
+def test_scoped_zip_store_refreshes_credentials(tmp_path, monkeypatch):
+    import publish_v2
+    from edinet import zip_store
+
+    auth = Mock(side_effect=["first", "renewed"])
+    bucket = LocalBucket(tmp_path)
+    connect = Mock(return_value=(bucket, "test", "edinet/"))
+    monkeypatch.setattr(publish_v2, "credentials", auth)
+    monkeypatch.setattr(publish_v2, "client", connect)
+    store = zip_store.open_store("https://data.queria.io/datasets/queria/edinet/")
+    src = tmp_path / "original.zip"
+    src.write_bytes(ORIGINAL)
+    main.upload_zip(store, src, SHA)
+    assert (tmp_path / "edinet/assets" / SHA).read_bytes() == ORIGINAL
+    auth.assert_called_once_with("queria/edinet")
+    store.refresh_at = 0
+    assert store.get("assets/" + SHA) == ORIGINAL
+    connect.assert_called_with("renewed")
+    with pytest.raises(ValueError):
+        zip_store.open_store("https://example.invalid/datasets/queria/edinet/")

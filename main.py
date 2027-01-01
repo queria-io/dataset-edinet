@@ -30,7 +30,7 @@ import duckdb
 import edinet_client
 import pyarrow as pa
 from dbt.cli.main import dbtRunner
-from fdl.stores import StoreError, open_store
+from edinet.zip_store import open_store
 
 
 sys.path.append(str(Path(__file__).parent / "shared" / "scripts"))
@@ -506,10 +506,7 @@ def zip_store():
         if "://" not in remote or remote.startswith("file://"):
             return None
         raise RuntimeError("Unsupported ZIP destination")
-    store = open_store(remote)
-    if remote.startswith("https://") and not store.token:
-        raise RuntimeError("Authenticated ZIP upload required")
-    return store
+    return open_store(remote)
 
 
 class TransferFailed(RuntimeError):
@@ -521,11 +518,7 @@ def upload_zip(store, path: Path, digest: str) -> None:
     key = f"assets/{digest}"
     for attempt in range(3):
         try:
-            try:
-                store.put_file(key, path, content_type="application/zip", if_none_match="*")
-            except StoreError as error:
-                if error.status != 412:
-                    raise
+            store.put_file(key, path, content_type="application/zip", if_none_match="*")
             if hashlib.sha256(store.get(key)).hexdigest() != digest:
                 raise ValueError("remote SHA-256 mismatch")
             break
@@ -649,10 +642,6 @@ def drop_pushed_zips(conn: duckdb.DuckDBPyConnection, folder: Path) -> None:
         try:
             if store is None:
                 store = open_store(remote)
-                # メンバー認証のない公開 URL は配信キャッシュから返る場合がある。
-                if remote.startswith("https://") and not store.token:
-                    logger.warning("Keeping local ZIPs: no authenticated asset reader")
-                    return
             body = store.get(f"assets/{digest}")
         except Exception as error:
             # 認証・通信エラーを含め、読み戻せなければ次回のビルドで再照合する。
