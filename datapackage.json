@@ -109,7 +109,7 @@
   "resources": [
     {
       "name": "metrics",
-      "path": "semantic/edinet.ossie.yaml"
+      "path": "semantics/edinet.ossie.yaml"
     }
   ]
 }
