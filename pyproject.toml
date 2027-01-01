@@ -9,7 +9,7 @@ dependencies = [
     # 1.5.4 は 18 桁を超える decimal の列の統計（最小値・最大値）を DuckLake に誤って書く
     "duckdb>=1.5.6,<2",
     "pyarrow",
-    "fdl-cli>=0.33.0",
+    "boto3>=1.36",
 ]
 
 [dependency-groups]

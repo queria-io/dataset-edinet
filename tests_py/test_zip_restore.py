@@ -102,7 +102,7 @@ def test_keep_until_readback_matches(pending_zip, failed):
 def test_keep_without_authenticated_remote(pending_zip, monkeypatch):
     conn, store, path = pending_zip
     store.get.return_value = ORIGINAL
-    store.token = None
+    monkeypatch.setattr(main, "open_store", Mock(side_effect=PermissionError))
     main.drop_pushed_zips(conn, path.parent)
     monkeypatch.delenv("FDL_REMOTE")
     main.drop_pushed_zips(conn, path.parent)
