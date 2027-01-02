@@ -24,7 +24,6 @@ columns:
   description:
     ja: 内国法人・組合、外国法人 等
     en: Domestic corporations and partnerships, foreign corporations, etc.
-  dimension: categorical
 - name: listing_status
   title:
     ja: 上場区分
@@ -32,7 +31,6 @@ columns:
   description:
     ja: 上場 / 非上場
     en: '"上場" (listed) / "非上場" (unlisted)'
-  dimension: categorical
 - name: is_consolidated
   title:
     ja: 連結の有無
@@ -55,7 +53,6 @@ columns:
   title:
     ja: 提出者名
     en: Filer name
-  dimension: categorical
 - name: filer_name_en
   title:
     ja: 提出者名（英字）
@@ -75,7 +72,6 @@ columns:
   title:
     ja: 提出者業種
     en: Filer industry
-  dimension: categorical
 - name: securities_code
   title:
     ja: 証券コード

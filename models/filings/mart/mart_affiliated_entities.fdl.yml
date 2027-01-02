@@ -91,7 +91,6 @@ columns:
     en: Category name of the heading in the annual securities report (consolidated
       subsidiaries, equity-method affiliates, equity-method companies, subsidiaries
       of other affiliated companies, etc.)
-  dimension: categorical
 - name: category_group
   title:
     ja: 区分
@@ -101,7 +100,6 @@ columns:
     en: category grouped into "親会社" (parent company), "連結子会社" (consolidated subsidiary),
       "非連結子会社" (non-consolidated subsidiary), "持分法適用会社" (equity-method company), "関連会社"
       (affiliate) and "その他の関係会社" (other related company)
-  dimension: categorical
 - name: name
   title:
     ja: 関係会社の名称

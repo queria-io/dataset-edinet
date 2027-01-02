@@ -88,7 +88,6 @@ columns:
     ja: 記載事項
     en: Stated matters
   description: company_history・business_description・affiliated_entities・employees・management_policy・sustainability・business_risks・business_results_overview・management_analysis・critical_contracts・research_and_development・capital_expenditures・major_facilities・planned_facilities・major_shareholders・dividend_policy・corporate_governance・officers・shareholdings
-  dimension: categorical
 - name: section_title
   title:
     ja: 記載事項の名前

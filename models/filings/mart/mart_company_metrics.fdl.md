@@ -46,7 +46,6 @@ columns:
     description:
       ja: EDINETコードリストの提出者業種（東証 33 業種など）。今の値
       en: Filer industry in the EDINET code list (such as the 33 TSE industries). Current value
-    dimension: categorical
   - name: listing_status
     title:
       ja: 上場区分
@@ -54,7 +53,6 @@ columns:
     description:
       ja: 上場 / 非上場。今の値
       en: '"上場" (listed) / "非上場" (unlisted). Current value'
-    dimension: categorical
   - name: fiscal_year
     title:
       ja: 会計年度
@@ -81,7 +79,6 @@ columns:
     title:
       ja: 会計基準
       en: Accounting standards
-    dimension: categorical
   - name: is_consolidated
     title:
       ja: 連結の値

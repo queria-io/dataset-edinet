@@ -89,7 +89,6 @@ columns:
     en: reporting_company = the filing company, largest_holding_company = the company
       with the largest carrying amount of investment shares, second_largest_holding_company
       = the next largest company (both are subsidiaries of a holding company)
-  dimension: categorical
 - name: holding_type
   title:
     ja: 保有の区分
@@ -97,7 +96,6 @@ columns:
   description:
     ja: specified = 特定投資株式、deemed = みなし保有株式
     en: specified = specified investment shares, deemed = deemed holdings of shares
-  dimension: categorical
 - name: line_number
   title:
     ja: 行

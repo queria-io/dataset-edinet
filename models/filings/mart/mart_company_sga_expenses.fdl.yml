@@ -82,7 +82,6 @@ columns:
   description:
     ja: Japan GAAP・IFRS・US GAAP など。company_financials と同じ
     en: Japan GAAP, IFRS, US GAAP, etc. Same as company_financials
-  dimension: categorical
 - name: is_consolidated
   title:
     ja: 連結

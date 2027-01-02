@@ -109,7 +109,6 @@ columns:
     en: reporting_company = filing company, domestic_subsidiary = domestic subsidiary,
       overseas_subsidiary = overseas subsidiary. NULL for tables where the heading
       does not determine it
-  dimension: categorical
 - name: company_name
   title:
     ja: 会社名
