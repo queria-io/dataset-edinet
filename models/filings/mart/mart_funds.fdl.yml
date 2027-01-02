@@ -39,7 +39,6 @@ columns:
     description:
       ja: 内国投資信託受益証券、外国投資信託受益証券 等
       en: Beneficiary certificates of domestic investment trusts, beneficiary certificates of foreign investment trusts, etc.
-    dimension: categorical
   - name: specified_period_1
     title:
       ja: 特定期1

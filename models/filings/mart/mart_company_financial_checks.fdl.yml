@@ -75,7 +75,6 @@ columns:
     title:
       ja: 会計基準
       en: Accounting standards
-    dimension: categorical
   - name: is_consolidated
     title:
       ja: 連結の値
@@ -87,7 +86,6 @@ columns:
     description:
       ja: 検算の内容はテーブルの説明にある
       en: See the table description for what each check compares
-    dimension: categorical
   - name: column_name
     title:
       ja: 検算した列
@@ -95,7 +93,6 @@ columns:
     description:
       ja: company_financials の列名
       en: Column name of company_financials
-    dimension: categorical
   - name: value
     title:
       ja: 値

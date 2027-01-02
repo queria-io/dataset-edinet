@@ -28,7 +28,6 @@ columns:
     description:
       ja: EDINETコードリストの提出者業種（東証 33 業種など）。今の値
       en: Filer industry in the EDINET code list (such as the 33 TSE industries). Current value
-    dimension: categorical
   - name: fiscal_year
     title:
       ja: 会計年度
@@ -43,7 +42,6 @@ columns:
     description:
       ja: company_metrics の列の名前（operating_margin・roe など）
       en: Column name of company_metrics (operating_margin, roe, etc.)
-    dimension: categorical
   - name: companies
     title:
       ja: 会社数

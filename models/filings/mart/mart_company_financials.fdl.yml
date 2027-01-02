@@ -95,7 +95,6 @@ columns:
     ja: Japan GAAP・IFRS・US GAAP。XBRL を取得できず CSV の値だけの書類は NULL
     en: Japan GAAP, IFRS, US GAAP. NULL for documents whose XBRL could not be obtained
       and that have only CSV values
-  dimension: categorical
 - name: is_consolidated
   title:
     ja: 連結の値か

@@ -83,7 +83,6 @@ columns:
   description:
     ja: Japan GAAP・IFRS・US GAAP など。company_financials と同じ
     en: Japan GAAP, IFRS, US GAAP, etc. Same as company_financials
-  dimension: categorical
 - name: is_consolidated
   title:
     ja: 連結
@@ -119,7 +118,6 @@ columns:
       other = other (businesses not included in reportable segments), reconciliation
       = adjustments (eliminations or corporate), total = total of reportable segments
       and other, entity_total = amount recorded in the financial statements
-  dimension: categorical
 - name: revenue
   title:
     ja: 売上高
@@ -151,7 +149,6 @@ columns:
     ja: 営業利益・経常利益・税引前利益・セグメント利益（IFRS で会社が定義する利益）のどれで書かれているか
     en: Whether it is stated as operating profit, ordinary profit, profit before tax,
       or segment profit (profit defined by the company under IFRS)
-  dimension: categorical
 - name: assets
   title:
     ja: セグメント資産

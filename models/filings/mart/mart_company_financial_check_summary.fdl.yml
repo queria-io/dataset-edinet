@@ -33,7 +33,6 @@ columns:
     description:
       ja: 検算の内容は company_financial_checks の説明にある
       en: See the description of company_financial_checks for what each check compares
-    dimension: categorical
   - name: column_name
     title:
       ja: 検算した列
@@ -41,7 +40,6 @@ columns:
     description:
       ja: company_financials の列名
       en: Column name of company_financials
-    dimension: categorical
   - name: fiscal_year
     title:
       ja: 会計年度
@@ -50,7 +48,6 @@ columns:
     title:
       ja: 会計基準
       en: Accounting standards
-    dimension: categorical
   - name: compared_rows
     title:
       ja: 比べた件数

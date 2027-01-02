@@ -99,7 +99,6 @@ columns:
     en: Japanese label of the element. Standard elements take it from the Financial
       Services Agency taxonomy, and company-specific elements from the labels in the
       filing
-  dimension: categorical
 - name: context_id
   title:
     ja: コンテキストID

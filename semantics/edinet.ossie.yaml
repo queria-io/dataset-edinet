@@ -22,6 +22,11 @@ datasets:
   - name: filer_name
     expression:
       sql: '"filer_name"'
+  - name: accounting_standard
+    expression:
+      sql: '"accounting_standard"'
+    dimension:
+      is_time: false
   metrics:
   - name: revenue
     expression:
@@ -33,3 +38,297 @@ datasets:
       - 売上収益
       - 営業収益
       - sales
+- name: filings__affiliated_entities
+  source:
+    kind: table
+    identifier:
+    - filings
+    - affiliated_entities
+  fields:
+  - name: category
+    expression:
+      sql: '"category"'
+    dimension:
+      is_time: false
+  - name: category_group
+    expression:
+      sql: '"category_group"'
+    dimension:
+      is_time: false
+- name: filings__companies
+  source:
+    kind: table
+    identifier:
+    - filings
+    - companies
+  fields:
+  - name: submitter_type
+    expression:
+      sql: '"submitter_type"'
+    dimension:
+      is_time: false
+  - name: listing_status
+    expression:
+      sql: '"listing_status"'
+    dimension:
+      is_time: false
+  - name: filer_name
+    expression:
+      sql: '"filer_name"'
+    dimension:
+      is_time: false
+  - name: industry
+    expression:
+      sql: '"industry"'
+    dimension:
+      is_time: false
+- name: filings__company_cross_shareholdings
+  source:
+    kind: table
+    identifier:
+    - filings
+    - company_cross_shareholdings
+  fields:
+  - name: holder
+    expression:
+      sql: '"holder"'
+    dimension:
+      is_time: false
+  - name: holding_type
+    expression:
+      sql: '"holding_type"'
+    dimension:
+      is_time: false
+- name: filings__company_facilities
+  source:
+    kind: table
+    identifier:
+    - filings
+    - company_facilities
+  fields:
+  - name: entity_type
+    expression:
+      sql: '"entity_type"'
+    dimension:
+      is_time: false
+- name: filings__company_financial_check_summary
+  source:
+    kind: table
+    identifier:
+    - filings
+    - company_financial_check_summary
+  fields:
+  - name: check_name
+    expression:
+      sql: '"check_name"'
+    dimension:
+      is_time: false
+  - name: column_name
+    expression:
+      sql: '"column_name"'
+    dimension:
+      is_time: false
+  - name: accounting_standard
+    expression:
+      sql: '"accounting_standard"'
+    dimension:
+      is_time: false
+- name: filings__company_financial_checks
+  source:
+    kind: table
+    identifier:
+    - filings
+    - company_financial_checks
+  fields:
+  - name: accounting_standard
+    expression:
+      sql: '"accounting_standard"'
+    dimension:
+      is_time: false
+  - name: check_name
+    expression:
+      sql: '"check_name"'
+    dimension:
+      is_time: false
+  - name: column_name
+    expression:
+      sql: '"column_name"'
+    dimension:
+      is_time: false
+- name: filings__company_financial_history
+  source:
+    kind: table
+    identifier:
+    - filings
+    - company_financial_history
+  fields:
+  - name: accounting_standard
+    expression:
+      sql: '"accounting_standard"'
+    dimension:
+      is_time: false
+- name: filings__company_financials_semiannual
+  source:
+    kind: table
+    identifier:
+    - filings
+    - company_financials_semiannual
+  fields:
+  - name: accounting_standard
+    expression:
+      sql: '"accounting_standard"'
+    dimension:
+      is_time: false
+- name: filings__company_metrics
+  source:
+    kind: table
+    identifier:
+    - filings
+    - company_metrics
+  fields:
+  - name: industry
+    expression:
+      sql: '"industry"'
+    dimension:
+      is_time: false
+  - name: listing_status
+    expression:
+      sql: '"listing_status"'
+    dimension:
+      is_time: false
+  - name: accounting_standard
+    expression:
+      sql: '"accounting_standard"'
+    dimension:
+      is_time: false
+- name: filings__company_segments
+  source:
+    kind: table
+    identifier:
+    - filings
+    - company_segments
+  fields:
+  - name: accounting_standard
+    expression:
+      sql: '"accounting_standard"'
+    dimension:
+      is_time: false
+  - name: segment_type
+    expression:
+      sql: '"segment_type"'
+    dimension:
+      is_time: false
+  - name: segment_profit_basis
+    expression:
+      sql: '"segment_profit_basis"'
+    dimension:
+      is_time: false
+- name: filings__company_sga_expenses
+  source:
+    kind: table
+    identifier:
+    - filings
+    - company_sga_expenses
+  fields:
+  - name: accounting_standard
+    expression:
+      sql: '"accounting_standard"'
+    dimension:
+      is_time: false
+- name: filings__company_text_blocks
+  source:
+    kind: table
+    identifier:
+    - filings
+    - company_text_blocks
+  fields:
+  - name: section
+    expression:
+      sql: '"section"'
+    dimension:
+      is_time: false
+- name: filings__document_history
+  source:
+    kind: table
+    identifier:
+    - filings
+    - document_history
+  fields:
+  - name: ordinance_code
+    expression:
+      sql: '"ordinance_code"'
+    dimension:
+      is_time: false
+  - name: document_type_code
+    expression:
+      sql: '"document_type_code"'
+    dimension:
+      is_time: false
+  - name: document_type_name
+    expression:
+      sql: '"document_type_name"'
+    dimension:
+      is_time: false
+- name: filings__documents
+  source:
+    kind: table
+    identifier:
+    - filings
+    - documents
+  fields:
+  - name: ordinance_code
+    expression:
+      sql: '"ordinance_code"'
+    dimension:
+      is_time: false
+  - name: document_type_code
+    expression:
+      sql: '"document_type_code"'
+    dimension:
+      is_time: false
+  - name: document_type_name
+    expression:
+      sql: '"document_type_name"'
+    dimension:
+      is_time: false
+- name: filings__financial_facts
+  source:
+    kind: table
+    identifier:
+    - filings
+    - financial_facts
+  fields:
+  - name: item_name
+    expression:
+      sql: '"item_name"'
+    dimension:
+      is_time: false
+- name: filings__funds
+  source:
+    kind: table
+    identifier:
+    - filings
+    - funds
+  fields:
+  - name: security_type
+    expression:
+      sql: '"security_type"'
+    dimension:
+      is_time: false
+- name: filings__industry_benchmarks
+  source:
+    kind: table
+    identifier:
+    - filings
+    - industry_benchmarks
+  fields:
+  - name: industry
+    expression:
+      sql: '"industry"'
+    dimension:
+      is_time: false
+  - name: metric
+    expression:
+      sql: '"metric"'
+    dimension:
+      is_time: false
